@@ -51,7 +51,7 @@ namespace VMS.TPS
                     //mesh.LaplacianSmooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength);
 
                     //Smooth the mesh using constrained taubin smoothing algorithm
-                    mesh.Constrained_Taubin_Smooth(structure.MeshGeometry, paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength, paramConfig.Expansion_Strength, paramConfig.Max_Displacement);
+                    mesh.Constrained_Taubin_Smooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength, paramConfig.Expansion_Strength, paramConfig.Max_Displacement);
 
                     //prepare the export path by creating a new folder with the current date in the export path specified in the param_config.xml file
                     string basePath = paramConfig.Export_Path;
