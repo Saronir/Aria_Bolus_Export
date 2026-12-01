@@ -1,9 +1,24 @@
-﻿<?xml version="1.0" encoding="utf-8" ?> 
+<?xml version="1.0" encoding="utf-8"?>
 <params>
-	<version>1</version>
-	<export_path>H:\FVCC\Radiation Therapy\3D prints\non-clinical_testing</export_path>
-	<smoothing_iterations>20</smoothing_iterations>
-	<smoothing_strength>0.50</smoothing_strength>
-	<expansion_strength>-0.53</expansion_strength>
-	<max_displacement>0.50</max_displacement>
-</params>	
+    <version>2</version>
+    <export_path>H:\FVCC\Radiation Therapy\3D prints\non-clinical_testing</export_path>
+    <smoothing_iterations>100</smoothing_iterations>
+    <smoothing_strength>0.30</smoothing_strength>
+    <expansion_strength>-0.31</expansion_strength>
+    <max_displacement>0.30</max_displacement>
+    <smoothing_method>SDF</smoothing_method>
+    <sdf_voxel_spacing>0.50</sdf_voxel_spacing>
+    <sdf_cube_size>0.50</sdf_cube_size>
+    <sdf_gaussian_sigma>0.50</sdf_gaussian_sigma>
+    <sdf_preserve_volume>true</sdf_preserve_volume>
+    <sdf_volume_tolerance>0.001</sdf_volume_tolerance>
+    <sdf_max_iso_offset>0.50</sdf_max_iso_offset>
+    <sdf_max_iterations>20</sdf_max_iterations>
+    <sdf_max_grid_samples>30000000</sdf_max_grid_samples>
+    <!-- Experimental local mesh repair -->
+    <mesh_auto_repair>true</mesh_auto_repair>
+    <mesh_weld_tolerance>0.001</mesh_weld_tolerance>
+    <mesh_fill_holes>true</mesh_fill_holes>
+    <mesh_max_hole_edges>10</mesh_max_hole_edges>
+    <mesh_max_hole_diameter>0.5</mesh_max_hole_diameter>
+</params>

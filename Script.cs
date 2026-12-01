@@ -1,4 +1,4 @@
-﻿using ABE;
+using ABE;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,7 +29,7 @@ namespace VMS.TPS
             IParam_config paramConfig = new Param_config(); //Load the parameter configuration from the param_config.xml file
 
             string patientId = context.Patient.Id; //Get the patient ID
-            string bolusId = patientId.Substring(patientId.Length - 3);
+            string bolusId = patientId.Substring(Math.Max(0, patientId.Length - 3));
 
             foreach (var structure in context.StructureSet.Structures) //Go through all structures in the structure set
             {
@@ -47,11 +47,24 @@ namespace VMS.TPS
                     //the mesh properties are copied from the original ESAPI mesh as to not operate on the original mesh, but rather on a copy of it
                     IMesh mesh = new Mesh(structure);
 
-                    //Smooth the mesh using a basic laplacian smoothing algorithm
-                    //mesh.LaplacianSmooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength);
-
-                    //Smooth the mesh using constrained taubin smoothing algorithm
-                    mesh.Constrained_Taubin_Smooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength, paramConfig.Expansion_Strength, paramConfig.Max_Displacement);
+                    switch (paramConfig.Smoothing_Method.ToUpperInvariant())
+                    {
+                        case "NONE": break;
+                        case "LAPLACIAN":
+                            mesh.LaplacianSmooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength);
+                            break;
+                        case "TAUBIN":
+                            mesh.Constrained_Taubin_Smooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength,
+                                paramConfig.Expansion_Strength, paramConfig.Max_Displacement);
+                            break;
+                        case "SDF":
+                            string report;
+                            try { mesh = SDF_Reconstruction.Reconstruct(mesh, paramConfig, out report); }
+                            catch (Exception ex) { throw new InvalidOperationException("Structure " + structure.Id + ": " + ex.Message, ex); }
+                            System.Windows.MessageBox.Show(structure.Id + "\n" + report, "Experimental SDF reconstruction");
+                            break;
+                        default: throw new InvalidDataException("Unknown smoothing_method.");
+                    }
 
                     //prepare the export path by creating a new folder with the current date in the export path specified in the param_config.xml file
                     string basePath = paramConfig.Export_Path;

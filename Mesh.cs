@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Text;
 using System.Windows;
@@ -16,7 +16,7 @@ namespace ABE
         Point3DCollection Positions { get; }
         Int32Collection TriangleIndices { get; }
         void LaplacianSmooth(int iterations = 2, double lambda = 0.2);
-        void Constrained_Taubin_Smooth(int iterations = 20, double lambda = 0.5, double mu = -0.53, double maxDisplacement = 0.5);
+        void Constrained_Taubin_Smooth( int iterations = 20, double lambda = 0.5, double mu = -0.53, double maxDisplacement = 0.5);
     }
     public class Mesh : IMesh
     {
@@ -33,6 +33,11 @@ namespace ABE
             var mesh = structure.MeshGeometry; //origional mesh from ESAPI
             Positions = new Point3DCollection(mesh.Positions); //copy the positions from the ESAPI mesh to the new mesh to be smoothed
             TriangleIndices = new Int32Collection(mesh.TriangleIndices); //copy the triangle indices from the ESAPI mesh to the new mesh to be smoothed
+        }
+        public Mesh(Point3DCollection positions, Int32Collection indices)
+        {
+            Positions = new Point3DCollection(positions);
+            TriangleIndices = new Int32Collection(indices);
         }
         public Point3DCollection Positions { get; private set; }
         public Int32Collection TriangleIndices { get; private set; }
@@ -101,20 +106,19 @@ namespace ABE
                     Positions[i] = newPositions[i];
             }
         }
-        public void Constrained_Taubin_Smooth(int iterations, double lambda, double mu, double maxDisplacement)
+        public void Constrained_Taubin_Smooth( int iterations, double lambda, double mu, double maxDisplacement)
         {
             if (iterations < 0 || maxDisplacement < 0)
-            {
+            {    
                 throw new ArgumentOutOfRangeException();
             }
 
-            // Preserve original vertex positions.
+            // Preserve the original vertex positions.
             Point3D[] original = Positions.ToArray();
 
-            // Working copy of vertex positions.
             Point3D[] vertices = Positions.ToArray();
 
-            // Build adjacency from this mesh.
+            // Mesh connectivity remains unchanged.
             HashSet<int>[] neighbours = BuildAdjacency();
 
             for (int i = 0; i < iterations; i++)
@@ -127,13 +131,14 @@ namespace ABE
                 vertices = LaplacianStep(
                     vertices, neighbours, mu);
 
-                // Limit cumulative displacement.
+                // Apply cumulative displacement constraint.
                 ApplyConstraint(
                     vertices, original, maxDisplacement);
             }
 
-            // Update the mesh that will actually be exported.
             Positions = new Point3DCollection(vertices);
+
+
         }
         private HashSet<int>[] BuildAdjacency()
         {
@@ -145,7 +150,6 @@ namespace ABE
             {
                 neighbours[i] = new HashSet<int>();
             }
-
             for (int i = 0; i < TriangleIndices.Count; i += 3)
             {
                 int a = TriangleIndices[i];

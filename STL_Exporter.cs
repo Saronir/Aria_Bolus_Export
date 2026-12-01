@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,11 +41,11 @@ namespace ABE
                     var b = Mesh.Positions[Mesh.TriangleIndices[i + 1]];
                     var c = Mesh.Positions[Mesh.TriangleIndices[i + 2]];
                     var normal = CalculateNormal(a, b, c);
-                    writer.WriteLine($"facet normal {normal.X} {normal.Y} {normal.Z}");
+                    writer.WriteLine(FormattableString.Invariant($"facet normal {normal.X} {normal.Y} {normal.Z}"));
                     writer.WriteLine("outer loop");
-                    writer.WriteLine($"vertex {a.X} {a.Y} {a.Z}");
-                    writer.WriteLine($"vertex {b.X} {b.Y} {b.Z}");
-                    writer.WriteLine($"vertex {c.X} {c.Y} {c.Z}");
+                    writer.WriteLine(FormattableString.Invariant($"vertex {a.X} {a.Y} {a.Z}"));
+                    writer.WriteLine(FormattableString.Invariant($"vertex {b.X} {b.Y} {b.Z}"));
+                    writer.WriteLine(FormattableString.Invariant($"vertex {c.X} {c.Y} {c.Z}"));
                     writer.WriteLine("endloop");
                     writer.WriteLine("endfacet");
                 }
