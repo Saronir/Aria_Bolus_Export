@@ -77,6 +77,9 @@
     <Compile Include="GaussianFilter.cs" />
     <Compile Include="param_config.cs" />
     <Compile Include="Mesh.cs" />
+    <Compile Include="MeshAdjacency.cs" />
+    <Compile Include="LaplacianSmoother.cs" />
+    <Compile Include="ConstrainedTaubinSmoother.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Script.cs" />
     <Compile Include="SDF_Reconstruction.cs" />

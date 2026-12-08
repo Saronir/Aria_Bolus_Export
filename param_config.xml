@@ -1,24 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <params>
+    <!-- Configuration revision label. Currently informational; Param_config does not read or enforce it. -->
     <version>2</version>
+    <!-- Existing base directory; a dated subfolder is created automatically. Change for your installation. Same filenames may be overwritten. -->
     <export_path>H:\FVCC\Radiation Therapy\3D prints\non-clinical_testing</export_path>
+    <!-- Laplacian / Taubin only: number of iterations (integer >= 0); Taubin uses two passes per iteration. -->
     <smoothing_iterations>100</smoothing_iterations>
+    <!-- Laplacian / Taubin only: lambda, dimensionless contraction factor in [0, 1]. Larger values smooth more per pass. -->
     <smoothing_strength>0.30</smoothing_strength>
+    <!-- Taubin only: mu, dimensionless expansion factor in [-1, 0]. Counteracts contraction but does not guarantee volume preservation. -->
     <expansion_strength>-0.31</expansion_strength>
+    <!-- Taubin only: maximum cumulative distance from each original vertex, in mm (>= 0). Enforced after each two-pass iteration. -->
     <max_displacement>0.30</max_displacement>
+    <!-- Choose NONE, LAPLACIAN, TAUBIN or SDF (case-insensitive). Only SDF uses the reconstruction and repair parameters below. -->
     <smoothing_method>SDF</smoothing_method>
+    <!-- Distance-field sample spacing h in mm (> 0). Smaller values improve sampling but increase grid size and work. -->
     <sdf_voxel_spacing>0.50</sdf_voxel_spacing>
+    <!-- Marching Cubes sampling cell size in mm (> 0). Independent of h; smaller cells generally increase triangle count and extraction cost. -->
     <sdf_cube_size>0.50</sdf_cube_size>
+    <!-- Gaussian standard deviation in mm (>= 0); converted to grid units by sigma/h. Zero disables filtering, not reconstruction. -->
     <sdf_gaussian_sigma>0.50</sdf_gaussian_sigma>
+    <!-- If true, solve for an isovalue matching the prepared input mesh volume. If false, extract only the zero isosurface. -->
     <sdf_preserve_volume>true</sdf_preserve_volume>
+    <!-- Relative volume error (0 < tolerance < 1); 0.001 means 0.1%, not 0.001%. Applies to global volume, not local thickness. -->
     <sdf_volume_tolerance>0.001</sdf_volume_tolerance>
+    <!-- Maximum absolute isovalue offset in mm (>= 0). Search is bounded by +/- this value; not a maximum physical surface displacement. -->
     <sdf_max_iso_offset>0.50</sdf_max_iso_offset>
+    <!-- Maximum correction-loop iterations (integer >= 1), in addition to initial extraction; rejected extractions also consume trials. -->
     <sdf_max_iterations>20</sdf_max_iterations>
+    <!-- Positive sample-count cap for estimated SDF and Marching Cubes grids; actual SDF grid also checked. Not a total memory limit. -->
     <sdf_max_grid_samples>30000000</sdf_max_grid_samples>
     <!-- Experimental local mesh repair -->
+    <!-- Allow bounded repair attempts after direct validation and degenerate-face cleaning fail. Degenerate removal may occur even when false. -->
     <mesh_auto_repair>true</mesh_auto_repair>
+    <!-- Weld vertices within this distance in mm (0 to 0.01); zero permits exact-coordinate welding only. Welding is attempted only if needed. -->
     <mesh_weld_tolerance>0.001</mesh_weld_tolerance>
+    <!-- Permit small planar strictly convex boundary loops to be capped during automatic repair; invalid results are rejected. -->
     <mesh_fill_holes>true</mesh_fill_holes>
+    <!-- Maximum number of boundary edges in an eligible loop (integer >= 3). Not a limit on number of holes. -->
     <mesh_max_hole_edges>10</mesh_max_hole_edges>
+    <!-- Maximum pairwise vertex distance across an eligible hole in mm (> 0). Other topology and planarity checks still apply. -->
     <mesh_max_hole_diameter>0.5</mesh_max_hole_diameter>
 </params>
