@@ -21,6 +21,10 @@ namespace ABE
         double Sdf_Volume_Tolerance { get; }
         double Sdf_Max_Iso_Offset { get; }
         int Sdf_Max_Iterations { get; }
+        string Sdf_Volume_Solver { get; }
+        double Sdf_Field_Epsilon_Voxels { get; }
+        int Sdf_Field_Subsamples { get; }
+        int Sdf_Field_Max_Iterations { get; }
         bool Mesh_Auto_Repair { get; }
         double Mesh_Weld_Tolerance { get; }
         bool Mesh_Fill_Holes { get; }
@@ -43,6 +47,10 @@ namespace ABE
         public double Sdf_Volume_Tolerance { get; private set; }
         public double Sdf_Max_Iso_Offset { get; private set; }
         public int Sdf_Max_Iterations { get; private set; }
+        public string Sdf_Volume_Solver { get; private set; }
+        public double Sdf_Field_Epsilon_Voxels { get; private set; }
+        public int Sdf_Field_Subsamples { get; private set; }
+        public int Sdf_Field_Max_Iterations { get; private set; }
         public bool Mesh_Auto_Repair { get; private set; }
         public double Mesh_Weld_Tolerance { get; private set; }
         public bool Mesh_Fill_Holes { get; private set; }
@@ -67,6 +75,16 @@ namespace ABE
             Sdf_Volume_Tolerance = double.Parse(Get(root, "sdf_volume_tolerance", "0.001"), CultureInfo.InvariantCulture);
             Sdf_Max_Iso_Offset = double.Parse(Get(root, "sdf_max_iso_offset", "0.50"), CultureInfo.InvariantCulture);
             Sdf_Max_Iterations = int.Parse(Get(root, "sdf_max_iterations", "20"), CultureInfo.InvariantCulture);
+            // Legacy configurations retain the original solver unless explicitly enabled.
+            Sdf_Volume_Solver = Get(root, "sdf_volume_solver", "MESH").ToUpperInvariant();
+            Sdf_Field_Epsilon_Voxels = double.Parse(Get(root, "sdf_field_epsilon_voxels", "1.0"), CultureInfo.InvariantCulture);
+            Sdf_Field_Subsamples = int.Parse(Get(root, "sdf_field_subsamples", "1"), CultureInfo.InvariantCulture);
+            Sdf_Field_Max_Iterations = int.Parse(Get(root, "sdf_field_max_iterations", "12"), CultureInfo.InvariantCulture);
+            if ((Sdf_Volume_Solver != "MESH" && Sdf_Volume_Solver != "HYBRID") ||
+                !(Sdf_Field_Epsilon_Voxels >= 0.1 && Sdf_Field_Epsilon_Voxels <= 2.0) ||
+                Sdf_Field_Subsamples < 1 || Sdf_Field_Subsamples > 3 ||
+                Sdf_Field_Max_Iterations < 1 || Sdf_Field_Max_Iterations > 100)
+                throw new InvalidDataException("Invalid SDF field volume solver settings.");
             Sdf_Max_Grid_Samples = int.Parse(Get(root, "sdf_max_grid_samples", "30000000"), CultureInfo.InvariantCulture);
             Mesh_Auto_Repair = bool.Parse(Get(root, "mesh_auto_repair", "true"));
             Mesh_Weld_Tolerance = double.Parse(Get(root, "mesh_weld_tolerance", "0.0001"), CultureInfo.InvariantCulture);

@@ -28,7 +28,20 @@
     <sdf_max_iso_offset>0.50</sdf_max_iso_offset>
     <!-- Maximum correction-loop iterations (integer >= 1), in addition to initial extraction; rejected extractions also consume trials. -->
     <sdf_max_iterations>20</sdf_max_iterations>
-    <!-- Positive sample-count cap for estimated SDF and Marching Cubes grids; actual SDF grid also checked. Not a total memory limit. -->
+    <!-- HYBRID predicts the first isovalue on the scalar field, then requires validated mesh volume.
+         MESH starts at c=0 and uses the original mesh-only correction. Missing setting defaults to MESH. -->
+    <sdf_volume_solver>HYBRID</sdf_volume_solver>
+    <!-- HYBRID only: half-width of regularized Heaviside transition, in units of SDF voxel spacing (0.1 to 2).
+         Larger values make the predictor smoother but may bias the estimated volume. -->
+    <sdf_field_epsilon_voxels>1.0</sdf_field_epsilon_voxels>
+    <!-- HYBRID only: midpoint quadrature subdivisions per axis per active cell (1 to 3).
+         1 = fast cell-center estimate; 3 = up to 27 samples per active cell, more expensive.
+         Try 3 with epsilon 0.25 for a finer prediction; benchmark rather than assume improvement. -->
+    <sdf_field_subsamples>1</sdf_field_subsamples>
+    <!-- HYBRID only: maximum field Newton/bisection iterations (1 to 100), separate from mesh iterations.
+         Failed or unbracketed predictions fall back to the original mesh solver. -->
+    <sdf_field_max_iterations>12</sdf_field_max_iterations>
+    <!-- Positive sample-count cap for estimated SDF and Marching Cubes grids; actual SDF grid and stored field-predictor band also checked. Not a total memory limit. -->
     <sdf_max_grid_samples>30000000</sdf_max_grid_samples>
     <!-- Experimental local mesh repair -->
     <!-- Allow bounded repair attempts after direct validation and degenerate-face cleaning fail. Degenerate removal may occur even when false. -->

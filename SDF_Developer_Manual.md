@@ -1,3 +1,5 @@
+> **Performance update:** This manual describes the original mesh-only correction. See `PERFORMANCE_UPDATE.md` for the optional hybrid scalar-field predictor and updated diagnostics. The original mathematical and mesh-validation steps remain applicable.
+
 # Signed-distance field reconstruction
 
 **Developer manual | Aria Bolus Export**

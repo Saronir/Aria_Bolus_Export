@@ -83,6 +83,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Script.cs" />
     <Compile Include="SDF_Reconstruction.cs" />
+    <Compile Include="FieldVolumeEstimator.cs" />
     <Compile Include="STL_Exporter.cs" />
   </ItemGroup>
   <ItemGroup>

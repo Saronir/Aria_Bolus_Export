@@ -77,6 +77,7 @@ namespace ABE
             for (int x=0; x<nx; x++)
             {
                 float v = data[x+nx*(y+ny*z)];
+                if (!Finite(v)) throw new InvalidOperationException("Non-finite smoothed SDF sample.");
                 if ((x==0 || y==0 || z==0 || x==nx-1 || y==ny-1 || z==nz-1) && v <= maxIso)
                     throw new InvalidOperationException("SDF boundary is not outside the requested surface. More padding required.");
                 grid[x,y,z] = v;
@@ -84,10 +85,106 @@ namespace ABE
             double filterSeconds = timer.Elapsed.TotalSeconds;
             timer.Restart();
             var field = new DenseGridTrilinearImplicit(grid,sdf.GridOrigin,sdf.CellSize);
-            double iso = 0;
+            // Predict the first extraction level without constructing a mesh. The field
+            // estimate is never an acceptance test or a measured mesh-volume bracket.
+            var trace = new List<string>();
+            var extractionTrace = new List<string>();
+            double seed = 0;
+            string fieldStatus = "disabled";
+            double fieldSeconds = 0;
+            if (p.Sdf_Preserve_Volume && offset > 0 && p.Sdf_Volume_Solver == "HYBRID")
+            {
+                var fieldTimer = Stopwatch.StartNew();
+                FieldVolumeEstimator estimator;
+                string reason;
+                if (FieldVolumeEstimator.TryCreate(data, nx, ny, nz, sdf.CellSize, offset,
+                    p.Sdf_Field_Epsilon_Voxels, p.Sdf_Field_Subsamples,
+                    p.Sdf_Max_Grid_Samples, out estimator, out reason))
+                {
+                    double predicted, predictedVolume;
+                    int evaluations;
+                    bool ok = estimator.TryPredict(target, Math.Min(tol, 0.0001),
+                        p.Sdf_Field_Max_Iterations, out predicted, out predictedVolume,
+                        out evaluations, out reason);
+                    if (ok) seed = predicted;
+                    fieldStatus = FormattableString.Invariant(
+                        $"{reason}; {evaluations} field evaluations; {estimator.BandCount} band samples; predicted c={predicted:G8} mm, estimated V={predictedVolume:G9} mm³");
+                }
+                else fieldStatus = "prediction skipped: " + reason;
+                fieldSeconds = fieldTimer.Elapsed.TotalSeconds;
+                trace.Add("Field predictor: " + fieldStatus);
+            }
+            double meshStart = seed;
+            var meshTimer = Stopwatch.StartNew();
+            var origin = sdf.GridOrigin;
+            var gridOrigin = new Point3D(origin.x, origin.y, origin.z);
+            MeshSolution solution;
+            try
+            {
+                solution = SolveMesh(field, data, nx, ny, nz, gridOrigin, sdf.CellSize,
+                    cube, seed, target, offset, tol, p, extractionTrace, trace);
+            }
+            catch (InvalidOperationException ex) when (seed != 0)
+            {
+                // An approximate seed may produce invalid topology or fail correction.
+                // Retry the original solver at zero, with an independent mesh bracket.
+                // Do not suppress unrelated errors or relax any geometry checks.
+                trace.Add("Hybrid mesh solve failed; restarting at c=0: " + ex.Message.Split('\n')[0]);
+                meshStart = 0;
+                solution = SolveMesh(field, data, nx, ny, nz, gridOrigin, sdf.CellSize,
+                    cube, 0, target, offset, tol, p, extractionTrace, trace);
+            }
+            double meshSeconds = meshTimer.Elapsed.TotalSeconds;
+            IMesh best = solution.Mesh;
+            double iso = solution.Iso, bestVolume = solution.Volume;
+            int extractions = extractionTrace.Count;
+            double extractionSeconds = timer.Elapsed.TotalSeconds;
+            timer.Restart();
+            // STL has no vertex indices: coincident seams would reconnect on import.
+            // For a split input, require the final surface to remain valid after
+            // exact coordinate welding, rather than exporting the separated seam.
+            if (inputSplit > 0)
+            {
+                IMesh stlTopology = Weld(best, 0);
+                string stlError;
+                if (!TryValidate(stlTopology, out stlError))
+                    throw new InvalidOperationException("SDF output still contains invalid topology after exact STL coordinate welding: " + stlError);
+            }
+            // Enforce outward aggregate orientation, without altering geometry.
+            // Every accepted candidate already passed CheckedVolume in Extract.
+            // Preserve the final explicit validation as a safety check.
+            double finalSignedVolume = CheckedVolume(best);
+            bestVolume = Math.Abs(finalSignedVolume);
+            if (p.Sdf_Preserve_Volume && Math.Abs(bestVolume-target)/target > tol)
+                throw new InvalidOperationException("Final mesh volume is outside tolerance. No STL exported.");
+            if (finalSignedVolume < 0)
+                for (int i=0; i<best.TriangleIndices.Count; i+=3)
+                { int tmp=best.TriangleIndices[i+1]; best.TriangleIndices[i+1]=best.TriangleIndices[i+2]; best.TriangleIndices[i+2]=tmp; }
+            double finalSeconds = timer.Elapsed.TotalSeconds;
+            report = FormattableString.Invariant($"Repaired input volume: {target/1000:F4} cm³\nOutput volume: {bestVolume/1000:F4} cm³\nVolume change: {100*(bestVolume-target)/target:F4}%\nIsovalue: {iso:F4} mm\nInput triangles: {source.TriangleIndices.Count/3}\nInput degenerate triangles removed: {inputRemoved}\nInput welded vertices: {inputWelded}\nInput holes filled: {inputHoles}\nInput vertices duplicated for touching-shell repair: {inputSplit}\nOutput triangles: {best.TriangleIndices.Count/3}\nGrid: {nx} x {ny} x {nz}\nTiming: input preparation {inputSeconds:F2} s; SDF grid {sdfSeconds:F2} s; grid copy + Gaussian {filterSeconds:F2} s; field + extraction + correction {extractionSeconds:F2} s ({extractions} extraction attempts); final checks {finalSeconds:F2} s\nVolume solver: {p.Sdf_Volume_Solver}; field predictor {fieldSeconds:F3} s; {fieldStatus}\nMesh solve: {meshSeconds:F3} s; successful solve started at c={meshStart:G8} mm\nInitial extraction of successful solve: {solution.InitialSeconds:F3} s; initial volume error: {100*(solution.InitialVolume-target)/target:F5}%\nOther mesh solve work (including any restart): {Math.Max(0,meshSeconds-solution.InitialSeconds):F3} s; gradient integration in successful solve: {solution.GradientSeconds:F3} s\nCorrection: {solution.Status}; Newton trials {solution.NewtonTrials}; fallback trials {solution.FallbackTrials}; rejected trials {solution.RejectedTrials} (successful solve only)\nPreparation: mixed edge hashing + indexed fast path.\nExperimental only: local thickness and surface accuracy are not validated.");
+            if (trace.Count > 0) report += "\nCorrection trace:\n" + string.Join("\n", trace);
+            if (extractionTrace.Count > 0) report += "\nExtraction breakdown:\n" + string.Join("\n", extractionTrace);
+            return best;
+        }
+        // The same validated mesh solver is used by both MESH and HYBRID modes.
+        // Only the starting isovalue changes; no approximate volume sets a mesh bracket.
+        private sealed class MeshSolution
+        {
+            public IMesh Mesh;
+            public double Iso, Volume, InitialVolume, InitialSeconds, GradientSeconds;
+            public int NewtonTrials, FallbackTrials, RejectedTrials;
+            public string Status;
+        }
+
+        private static MeshSolution SolveMesh(DenseGridTrilinearImplicit field, float[] data,
+            int nx, int ny, int nz, Point3D gridOrigin, double h, double cube,
+            double seed, double target, double offset, double tol, IParam_config p,
+            List<string> extractionTrace, List<string> trace)
+        {
+            var timer = Stopwatch.StartNew();
+            double iso = seed;
             int extractions = 1;
             double signedBest;
-            var extractionTrace = new List<string>();
             IMesh best = Extract(field,cube,iso,p,out signedBest,extractionTrace);
             double bestVolume = Math.Abs(signedBest);
             double initialExtractionSeconds = timer.Elapsed.TotalSeconds;
@@ -95,23 +192,20 @@ namespace ABE
             double gradientSeconds = 0;
             int newtonTrials = 0, fallbackTrials = 0, rejectedTrials = 0;
             string correctionStatus = p.Sdf_Preserve_Volume ? "already within tolerance" : "disabled";
-            var trace = new List<string>();
             if (p.Sdf_Preserve_Volume && Math.Abs(bestVolume-target)/target > tol)
             {
                 if (offset == 0)
                     throw new InvalidOperationException("Volume correction requires a nonzero allowed isovalue offset. No STL exported.");
 
-                // One side is measured at c=0; the other is initially only a
+                // One side is measured at the starting isovalue; the other is initially only a
                 // permitted bound. Avoid extracting that endpoint unless needed.
-                double lo = bestVolume < target ? 0 : -offset;
-                double hi = bestVolume < target ? offset : 0;
+                double lo = bestVolume < target ? iso : -offset;
+                double hi = bestVolume < target ? offset : iso;
                 double vlo = bestVolume < target ? bestVolume : double.NaN;
                 double vhi = bestVolume > target ? bestVolume : double.NaN;
-                var origin = sdf.GridOrigin;
-                var gridOrigin = new Point3D(origin.x, origin.y, origin.z);
                 double lastInvalid = double.NaN;
                 string lastRejection = null;
-                var attempted = new List<double> { 0.0 };
+                var attempted = new List<double> { iso };
                 int unbracketedNewton = 0;
                 int sinceBisection = 0;
                 // Cache the derivative of the best valid mesh until it changes.
@@ -146,7 +240,7 @@ namespace ABE
                         {
                             var gradientTimer = Stopwatch.StartNew();
                             derivative = EstimateVolumeDerivative(best, data, nx, ny, nz,
-                                gridOrigin, sdf.CellSize);
+                                gridOrigin, h);
                             gradientSeconds += gradientTimer.Elapsed.TotalSeconds;
                             derivativeComputed = true;
                         }
@@ -252,30 +346,12 @@ namespace ABE
                         (lastRejection == null ? "" : " Last rejected candidate: " + lastRejection) +
                         "\nExtraction breakdown:\n" + string.Join("\n", extractionTrace));
             }
-            double extractionSeconds = timer.Elapsed.TotalSeconds;
-            timer.Restart();
-            // STL has no vertex indices: coincident seams would reconnect on import.
-            // For a split input, require the final surface to remain valid after
-            // exact coordinate welding, rather than exporting the separated seam.
-            if (inputSplit > 0)
-            {
-                IMesh stlTopology = Weld(best, 0);
-                string stlError;
-                if (!TryValidate(stlTopology, out stlError))
-                    throw new InvalidOperationException("SDF output still contains invalid topology after exact STL coordinate welding: " + stlError);
-            }
-            // Enforce outward aggregate orientation, without altering geometry.
-            // Every accepted candidate already passed CheckedVolume in Extract.
-            // Preserve the final explicit validation as a safety check.
-            if (CheckedVolume(best) < 0)
-                for (int i=0; i<best.TriangleIndices.Count; i+=3)
-                { int tmp=best.TriangleIndices[i+1]; best.TriangleIndices[i+1]=best.TriangleIndices[i+2]; best.TriangleIndices[i+2]=tmp; }
-            double finalSeconds = timer.Elapsed.TotalSeconds;
-            report = FormattableString.Invariant($"Repaired input volume: {target/1000:F4} cm³\nOutput volume: {bestVolume/1000:F4} cm³\nVolume change: {100*(bestVolume-target)/target:F4}%\nIsovalue: {iso:F4} mm\nInput triangles: {source.TriangleIndices.Count/3}\nInput degenerate triangles removed: {inputRemoved}\nInput welded vertices: {inputWelded}\nInput holes filled: {inputHoles}\nInput vertices duplicated for touching-shell repair: {inputSplit}\nOutput triangles: {best.TriangleIndices.Count/3}\nGrid: {nx} x {ny} x {nz}\nTiming: input preparation {inputSeconds:F2} s; SDF grid {sdfSeconds:F2} s; grid copy + Gaussian {filterSeconds:F2} s; extraction + correction {extractionSeconds:F2} s ({extractions} meshes); final checks {finalSeconds:F2} s\nInitial extraction: {initialExtractionSeconds:F3} s; initial volume error: {100*(initialVolume-target)/target:F5}%\nVolume correction: {Math.Max(0,extractionSeconds-initialExtractionSeconds):F3} s; gradient integration: {gradientSeconds:F3} s (included)\nCorrection: {correctionStatus}; Newton trials {newtonTrials}; fallback trials {fallbackTrials}; rejected trials {rejectedTrials}\nPreparation: mixed edge hashing + indexed fast path.\nExperimental only: local thickness and surface accuracy are not validated.");
-            if (trace.Count > 0) report += "\nCorrection trace:\n" + string.Join("\n", trace);
-            if (extractionTrace.Count > 0) report += "\nExtraction breakdown:\n" + string.Join("\n", extractionTrace);
-            return best;
+            return new MeshSolution { Mesh=best, Iso=iso, Volume=bestVolume,
+                InitialVolume=initialVolume, InitialSeconds=initialExtractionSeconds,
+                GradientSeconds=gradientSeconds, NewtonTrials=newtonTrials,
+                FallbackTrials=fallbackTrials, RejectedTrials=rejectedTrials, Status=correctionStatus };
         }
+
         // Coarea derivative: dV/dc = integral_surface 1/|grad(phi)| dA.
         // Use centroid quadrature on the current validated triangle mesh.
         // Differentiate the same trilinear grid interpolant used for extraction;

@@ -1,3 +1,7 @@
+PERFORMANCE UPDATE: See PERFORMANCE_UPDATE.md for the hybrid field predictor,
+configuration, tests and benchmarking instructions. The older notes below
+describe the refactored baseline before this update.
+
 Experimental SDF update for Aria_Bolus_Export (uploaded commit 868accc).
 
 Refactor of uploaded commit 2a7acd256e16b4c5471de9f8c1cbdd10b8ff34e0.
