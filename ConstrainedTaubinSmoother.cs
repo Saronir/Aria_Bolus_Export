@@ -15,13 +15,35 @@ namespace ABE
                 throw new ArgumentOutOfRangeException();
             }
 
-            // Preserve the original vertex positions.
-            Point3D[] original = mesh.Positions.ToArray();
+            return SmoothFrom(mesh, mesh.Positions.ToArray(), iterations, lambda, mu, maxDisplacement);
+        }
 
-            Point3D[] vertices = mesh.Positions.ToArray();
+        // The reference supplies fixed anchors and topology; initial supplies the
+        // current (possibly SDF-deformed) positions. Never re-anchor to initial.
+        public static Point3DCollection SmoothFrom(IMesh reference, Point3D[] initial,
+            int iterations, double lambda, double mu, double maxDisplacement)
+        {
+            if (reference == null || initial == null) throw new ArgumentNullException();
+            if (initial.Length != reference.Positions.Count)
+                throw new ArgumentException("Initial positions must correspond to the reference mesh.");
+            if (iterations < 0 || !(maxDisplacement >= 0) || double.IsInfinity(maxDisplacement) ||
+                !(lambda >= 0 && lambda <= 1) || !(mu >= -1 && mu <= 0))
+                throw new ArgumentOutOfRangeException("Invalid constrained Taubin settings.");
+            Point3D[] original = reference.Positions.ToArray();
+            Point3D[] vertices = (Point3D[])initial.Clone();
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var point = vertices[i];
+                if (double.IsNaN(point.X) || double.IsInfinity(point.X) ||
+                    double.IsNaN(point.Y) || double.IsInfinity(point.Y) ||
+                    double.IsNaN(point.Z) || double.IsInfinity(point.Z))
+                    throw new ArgumentException("Non-finite initial vertex.");
+            }
+            // Enforce the original cap even for a zero-iteration call.
+            ApplyConstraint(vertices, original, maxDisplacement);
 
             // Mesh connectivity remains unchanged.
-            HashSet<int>[] neighbours = MeshAdjacency.Build(mesh);
+            HashSet<int>[] neighbours = MeshAdjacency.Build(reference);
 
             for (int i = 0; i < iterations; i++)
             {

@@ -43,9 +43,9 @@ namespace ABE
                     var normal = CalculateNormal(a, b, c);
                     writer.WriteLine(FormattableString.Invariant($"facet normal {normal.X} {normal.Y} {normal.Z}"));
                     writer.WriteLine("outer loop");
-                    writer.WriteLine(FormattableString.Invariant($"vertex {a.X} {a.Y} {a.Z}"));
-                    writer.WriteLine(FormattableString.Invariant($"vertex {b.X} {b.Y} {b.Z}"));
-                    writer.WriteLine(FormattableString.Invariant($"vertex {c.X} {c.Y} {c.Z}"));
+                    writer.WriteLine(FormattableString.Invariant($"vertex {a.X:R} {a.Y:R} {a.Z:R}"));
+                    writer.WriteLine(FormattableString.Invariant($"vertex {b.X:R} {b.Y:R} {b.Z:R}"));
+                    writer.WriteLine(FormattableString.Invariant($"vertex {c.X:R} {c.Y:R} {c.Z:R}"));
                     writer.WriteLine("endloop");
                     writer.WriteLine("endfacet");
                 }

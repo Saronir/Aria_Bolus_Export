@@ -1,28 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <params>
     <!-- Configuration revision label. Currently informational; Param_config does not read or enforce it. -->
-    <version>2</version>
+    <version>4</version>
     <!-- Existing base directory; a dated subfolder is created automatically. Change for your installation. Same filenames may be overwritten. -->
     <export_path>H:\FVCC\Radiation Therapy\3D prints\non-clinical_testing</export_path>
-    <!-- Laplacian / Taubin only: number of iterations (integer >= 0); Taubin uses two passes per iteration. -->
+    <!-- Laplacian / Taubin / volume-constrained Taubin / SDF-VCF hybrid: number of iterations (integer >= 0); Taubin uses two passes per iteration. -->
     <smoothing_iterations>100</smoothing_iterations>
-    <!-- Laplacian / Taubin only: lambda, dimensionless contraction factor in [0, 1]. Larger values smooth more per pass. -->
+    <!-- Laplacian / Taubin / volume-constrained Taubin / SDF-VCF hybrid: lambda, dimensionless contraction factor in [0, 1]. Larger values smooth more per pass. -->
     <smoothing_strength>0.30</smoothing_strength>
-    <!-- Taubin only: mu, dimensionless expansion factor in [-1, 0]. Counteracts contraction but does not guarantee volume preservation. -->
+    <!-- Taubin modes (including SDF_VCF_HYBRID): mu, dimensionless expansion factor in [-1, 0]. Counteracts contraction but does not guarantee volume preservation. -->
     <expansion_strength>-0.31</expansion_strength>
-    <!-- Taubin only: maximum cumulative distance from each original vertex, in mm (>= 0). Enforced after each two-pass iteration. -->
+    <!-- Taubin and all correspondence modes: maximum cumulative displacement from fixed reference vertex in mm (>= 0). New modes also enforce this during volume correction. -->
     <max_displacement>0.30</max_displacement>
-    <!-- Choose NONE, LAPLACIAN, TAUBIN or SDF (case-insensitive). Only SDF uses the reconstruction and repair parameters below. -->
-    <smoothing_method>SDF</smoothing_method>
+    <!-- Choose NONE, LAPLACIAN, TAUBIN, SDF, SDF_DEFORMATION, VOLUME_CONSTRAINED_TAUBIN, SDF_VCF_HYBRID (case-insensitive). New correspondence modes keep connectivity fixed after geometry-preserving preparation. -->
+    <smoothing_method>SDF_VCF_HYBRID</smoothing_method>
+    <!-- Hybrid only: fraction of the bounded SDF displacement used to seed Taubin (0 = VCF, 1 = full SDF seed). -->
+    <hybrid_sdf_weight>0.25</hybrid_sdf_weight>
+    <!-- SDF_DEFORMATION and SDF_VCF_HYBRID: bounded projection steps per reference vertex. -->
+    <deformation_projection_iterations>8</deformation_projection_iterations>
+    <!-- All correspondence modes: max analytic volume correction steps before smoothing-amplitude fallback. -->
+    <deformation_volume_iterations>12</deformation_volume_iterations>
+    <!-- All correspondence modes: max SDF projection or volume-correction step (mm); Taubin smoothing itself uses its usual lambda and mu. max_displacement is the cumulative hard limit. -->
+    <deformation_max_step>0.10</deformation_max_step>
+    <!-- Correspondence modes only: split long edges without changing original face geometry. -->
+    <mesh_refinement_enabled>true</mesh_refinement_enabled>
+    <!-- Desired maximum edge length in mm. Caps can stop subdivision before this target. -->
+    <mesh_max_edge_length>0.5</mesh_max_edge_length>
+    <!-- Maximum complete conforming subdivision passes (1–20). -->
+    <mesh_max_refinement_passes>6</mesh_max_refinement_passes>
+    <!-- Maximum reference triangle count (4–1000000). A pass is skipped if it would exceed this. -->
+    <mesh_max_triangles>150000</mesh_max_triangles>
+    <!-- Only separate an unambiguous balanced four-face edge into independent shells, no geometry changes. -->
+    <mesh_repair_nonmanifold>true</mesh_repair_nonmanifold>
     <!-- Distance-field sample spacing h in mm (> 0). Smaller values improve sampling but increase grid size and work. -->
     <sdf_voxel_spacing>0.50</sdf_voxel_spacing>
-    <!-- Marching Cubes sampling cell size in mm (> 0). Independent of h; smaller cells generally increase triangle count and extraction cost. -->
+    <!-- SDF reconstruction only: Marching Cubes sampling cell size in mm (> 0). Independent of h; smaller cells generally increase triangle count and extraction cost. -->
     <sdf_cube_size>0.50</sdf_cube_size>
-    <!-- Gaussian standard deviation in mm (>= 0); converted to grid units by sigma/h. Zero disables filtering, not reconstruction. -->
+    <!-- Gaussian standard deviation in mm (>= 0); converted to grid units by sigma/h. Zero disables filtering for SDF reconstruction and skips the SDF stage in correspondence modes. -->
     <sdf_gaussian_sigma>0.50</sdf_gaussian_sigma>
-    <!-- If true, solve for an isovalue matching the prepared input mesh volume. If false, extract only the zero isosurface. -->
+    <!-- SDF reconstruction only: if true, solve for an isovalue matching the prepared volume. New correspondence modes always preserve original volume. -->
     <sdf_preserve_volume>true</sdf_preserve_volume>
-    <!-- Relative volume error (0 < tolerance < 1); 0.001 means 0.1%, not 0.001%. Applies to global volume, not local thickness. -->
+    <!-- Relative volume error (0 < tolerance < 1); 0.001 means 0.1%, not 0.001%. Applies to all volume-preserving modes; global volume, not local thickness. -->
     <sdf_volume_tolerance>0.001</sdf_volume_tolerance>
     <!-- Maximum absolute isovalue offset in mm (>= 0). Search is bounded by +/- this value; not a maximum physical surface displacement. -->
     <sdf_max_iso_offset>0.50</sdf_max_iso_offset>
@@ -43,7 +61,7 @@
     <sdf_field_max_iterations>12</sdf_field_max_iterations>
     <!-- Positive sample-count cap for estimated SDF and Marching Cubes grids; actual SDF grid and stored field-predictor band also checked. Not a total memory limit. -->
     <sdf_max_grid_samples>30000000</sdf_max_grid_samples>
-    <!-- Experimental local mesh repair -->
+    <!-- Experimental mesh repair for SDF reconstruction ONLY; ignored by all correspondence modes. -->
     <!-- Allow bounded repair attempts after direct validation and degenerate-face cleaning fail. Degenerate removal may occur even when false. -->
     <mesh_auto_repair>true</mesh_auto_repair>
     <!-- Weld vertices within this distance in mm (0 to 0.01); zero permits exact-coordinate welding only. Welding is attempted only if needed. -->

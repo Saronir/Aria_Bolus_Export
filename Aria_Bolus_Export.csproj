@@ -75,6 +75,14 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="GaussianFilter.cs" />
+    <Compile Include="TrilinearField.cs" />
+    <Compile Include="SmoothedDistanceField.cs" />
+    <Compile Include="CorrespondenceGeometry.cs" />
+    <Compile Include="MeshRefiner.cs" />
+    <Compile Include="MeshVolumeGradient.cs" />
+    <Compile Include="CorrespondenceVolumeCorrector.cs" />
+    <Compile Include="SdfVertexDeformation.cs" />
+    <Compile Include="CorrespondenceSmoother.cs" />
     <Compile Include="param_config.cs" />
     <Compile Include="Mesh.cs" />
     <Compile Include="MeshAdjacency.cs" />
@@ -87,7 +95,9 @@
     <Compile Include="STL_Exporter.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="param_config.xml" />
+    <Content Include="param_config.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

@@ -57,6 +57,15 @@ namespace VMS.TPS
                             mesh.Constrained_Taubin_Smooth(paramConfig.Smoothing_Iterations, paramConfig.Smoothing_Strength,
                                 paramConfig.Expansion_Strength, paramConfig.Max_Displacement);
                             break;
+                        case "SDF_DEFORMATION":
+                        case "VOLUME_CONSTRAINED_TAUBIN":
+                        case "SDF_VCF_HYBRID":
+                            string correspondenceReport;
+                            try { mesh = CorrespondenceSmoother.Smooth(mesh, paramConfig,
+                                paramConfig.Smoothing_Method, out correspondenceReport); }
+                            catch (Exception ex) { throw new InvalidOperationException("Structure " + structure.Id + ": " + ex.Message, ex); }
+                            System.Windows.MessageBox.Show(structure.Id + "\n" + correspondenceReport, "Experimental correspondence smoothing");
+                            break;
                         case "SDF":
                             string report;
                             try { mesh = SDF_Reconstruction.Reconstruct(mesh, paramConfig, out report); }

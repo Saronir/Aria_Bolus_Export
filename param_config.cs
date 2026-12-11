@@ -14,6 +14,10 @@ namespace ABE
         double Smoothing_Strength { get; }
         double Expansion_Strength { get; }
         double Max_Displacement { get; }
+        double Hybrid_Sdf_Weight { get; }
+        int Deformation_Projection_Iterations { get; }
+        int Deformation_Volume_Iterations { get; }
+        double Deformation_Max_Step { get; }
         double Sdf_Voxel_Spacing { get; }
         double Sdf_Cube_Size { get; }
         double Sdf_Gaussian_Sigma { get; }
@@ -30,6 +34,11 @@ namespace ABE
         bool Mesh_Fill_Holes { get; }
         int Mesh_Max_Hole_Edges { get; }
         double Mesh_Max_Hole_Diameter { get; }
+        bool Mesh_Refinement_Enabled { get; }
+        double Mesh_Max_Edge_Length { get; }
+        int Mesh_Max_Refinement_Passes { get; }
+        int Mesh_Max_Triangles { get; }
+        bool Mesh_Repair_Nonmanifold { get; }
         int Sdf_Max_Grid_Samples { get; }
     }
     public class Param_config : IParam_config
@@ -40,6 +49,10 @@ namespace ABE
         public double Smoothing_Strength { get; private set; }
         public double Expansion_Strength { get; private set; }
         public double Max_Displacement { get; private set; }
+        public double Hybrid_Sdf_Weight { get; private set; }
+        public int Deformation_Projection_Iterations { get; private set; }
+        public int Deformation_Volume_Iterations { get; private set; }
+        public double Deformation_Max_Step { get; private set; }
         public double Sdf_Voxel_Spacing { get; private set; }
         public double Sdf_Cube_Size { get; private set; }
         public double Sdf_Gaussian_Sigma { get; private set; }
@@ -56,6 +69,11 @@ namespace ABE
         public bool Mesh_Fill_Holes { get; private set; }
         public int Mesh_Max_Hole_Edges { get; private set; }
         public double Mesh_Max_Hole_Diameter { get; private set; }
+        public bool Mesh_Refinement_Enabled { get; private set; }
+        public double Mesh_Max_Edge_Length { get; private set; }
+        public int Mesh_Max_Refinement_Passes { get; private set; }
+        public int Mesh_Max_Triangles { get; private set; }
+        public bool Mesh_Repair_Nonmanifold { get; private set; }
         public int Sdf_Max_Grid_Samples { get; private set; }
         public Param_config()
         {
@@ -68,6 +86,25 @@ namespace ABE
             Smoothing_Strength = double.Parse(Get(root, "smoothing_strength", "0.30"), CultureInfo.InvariantCulture);
             Expansion_Strength = double.Parse(Get(root, "expansion_strength", "-0.31"), CultureInfo.InvariantCulture);
             Max_Displacement = double.Parse(Get(root, "max_displacement", "0.30"), CultureInfo.InvariantCulture);
+            Hybrid_Sdf_Weight = double.Parse(Get(root, "hybrid_sdf_weight", "0.25"), CultureInfo.InvariantCulture);
+            if (!(Hybrid_Sdf_Weight >= 0 && Hybrid_Sdf_Weight <= 1))
+                throw new InvalidDataException("hybrid_sdf_weight must be between 0 and 1.");
+            Deformation_Projection_Iterations = int.Parse(Get(root, "deformation_projection_iterations", "8"), CultureInfo.InvariantCulture);
+            Deformation_Volume_Iterations = int.Parse(Get(root, "deformation_volume_iterations", "12"), CultureInfo.InvariantCulture);
+            Deformation_Max_Step = double.Parse(Get(root, "deformation_max_step", "0.10"), CultureInfo.InvariantCulture);
+            if (Deformation_Projection_Iterations < 1 || Deformation_Projection_Iterations > 100 ||
+                Deformation_Volume_Iterations < 1 || Deformation_Volume_Iterations > 100 ||
+                !(Deformation_Max_Step > 0) || double.IsInfinity(Deformation_Max_Step))
+                throw new InvalidDataException("Invalid correspondence deformation settings.");
+            Mesh_Refinement_Enabled = bool.Parse(Get(root, "mesh_refinement_enabled", "true"));
+            Mesh_Max_Edge_Length = double.Parse(Get(root, "mesh_max_edge_length", "0.5"), CultureInfo.InvariantCulture);
+            Mesh_Max_Refinement_Passes = int.Parse(Get(root, "mesh_max_refinement_passes", "6"), CultureInfo.InvariantCulture);
+            Mesh_Max_Triangles = int.Parse(Get(root, "mesh_max_triangles", "150000"), CultureInfo.InvariantCulture);
+            Mesh_Repair_Nonmanifold = bool.Parse(Get(root, "mesh_repair_nonmanifold", "true"));
+            if (!(Mesh_Max_Edge_Length > 0) || double.IsInfinity(Mesh_Max_Edge_Length) ||
+                Mesh_Max_Refinement_Passes < 1 || Mesh_Max_Refinement_Passes > 20 ||
+                Mesh_Max_Triangles < 4 || Mesh_Max_Triangles > 1000000)
+                throw new InvalidDataException("Invalid correspondence mesh refinement settings.");
             Sdf_Voxel_Spacing = double.Parse(Get(root, "sdf_voxel_spacing", "0.50"), CultureInfo.InvariantCulture);
             Sdf_Cube_Size = double.Parse(Get(root, "sdf_cube_size", "0.50"), CultureInfo.InvariantCulture);
             Sdf_Gaussian_Sigma = double.Parse(Get(root, "sdf_gaussian_sigma", "0.50"), CultureInfo.InvariantCulture);
@@ -94,6 +131,8 @@ namespace ABE
             if (!(Mesh_Weld_Tolerance >= 0 && Mesh_Weld_Tolerance <= 0.01) ||
                 Mesh_Max_Hole_Edges < 3 || !(Mesh_Max_Hole_Diameter > 0) || double.IsInfinity(Mesh_Max_Hole_Diameter))
                 throw new InvalidDataException("Invalid mesh repair settings.");
+            if (!(Sdf_Volume_Tolerance > 0 && Sdf_Volume_Tolerance < 1))
+                throw new InvalidDataException("sdf_volume_tolerance must be between 0 and 1.");
             if (!Directory.Exists(Export_Path)) throw new DirectoryNotFoundException(Export_Path);
             if (Smoothing_Iterations < 0 || !(Smoothing_Strength >= 0 && Smoothing_Strength <= 1) ||
                 !(Expansion_Strength <= 0 && Expansion_Strength >= -1) || !(Max_Displacement >= 0) ||

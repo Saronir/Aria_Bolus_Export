@@ -26,65 +26,15 @@ namespace ABE
             int inputRemoved, inputHoles, inputWelded, inputSplit;
             IMesh input = Prepare(source, p, "Input Eclipse mesh", out inputRemoved, out inputHoles, out inputWelded, out inputSplit, true, out double signedVolume);
             double target = Math.Abs(signedVolume);
-            var dm = new DMesh3();
-            foreach (Point3D v in input.Positions) dm.AppendVertex(new Vector3d(v.X, v.Y, v.Z));
-            for (int i = 0; i < input.TriangleIndices.Count; i += 3)
-            {
-                int a = input.TriangleIndices[i], b = input.TriangleIndices[i+1], c = input.TriangleIndices[i+2];
-                if (dm.AppendTriangle(a, signedVolume > 0 ? b : c, signedVolume > 0 ? c : b) < 0)
-                    throw new InvalidOperationException("Input triangle rejected by geometry3Sharp.");
-            }
-            double inputSeconds = timer.Elapsed.TotalSeconds;
-            // The exact band covers the filter support plus any requested offset.
-            double band = Math.Ceiling((3 * sigma + offset + 2 * Math.Max(h, cube)) / h) + 3;
-            if (band > 256) throw new InvalidOperationException("SDF band too large; increase spacing or reduce sigma/offset.");
-            int width = Math.Max(3, (int)band);
-            var verticesIn = input.Positions;
-            // Conservative pre-allocation estimate; library padding is version dependent.
-            double nxEst = Math.Ceiling((verticesIn.Max(v => v.X) - verticesIn.Min(v => v.X)) / h) + 2.0 * width + 10;
-            double nyEst = Math.Ceiling((verticesIn.Max(v => v.Y) - verticesIn.Min(v => v.Y)) / h) + 2.0 * width + 10;
-            double nzEst = Math.Ceiling((verticesIn.Max(v => v.Z) - verticesIn.Min(v => v.Z)) / h) + 2.0 * width + 10;
-            if (nxEst * nyEst * nzEst > p.Sdf_Max_Grid_Samples)
-                throw new InvalidOperationException("Estimated SDF grid exceeds configured sample limit. Increase voxel spacing.");
-            if ((nxEst*h/cube+3)*(nyEst*h/cube+3)*(nzEst*h/cube+3) > p.Sdf_Max_Grid_Samples)
-                throw new InvalidOperationException("Estimated marching cubes grid exceeds configured sample limit. Increase cube size.");
-            var sdf = new MeshSignedDistanceGrid(dm, (float)h);
-            sdf.ExactBandWidth = width;
+            double preparationSeconds = timer.Elapsed.TotalSeconds;
+            var built = SmoothedDistanceField.Create(input, signedVolume, p, cube, offset,
+                p.Sdf_Preserve_Volume ? offset : 0, true);
+            double inputSeconds = preparationSeconds + built.ConversionSeconds;
+            double sdfSeconds = built.SdfSeconds, filterSeconds = built.FilterSeconds;
+            int nx = built.Nx, ny = built.Ny, nz = built.Nz;
+            float[] data = built.Data;
+            var field = built.Implicit;
             timer.Restart();
-            sdf.Compute();
-            double sdfSeconds = timer.Elapsed.TotalSeconds;
-            timer.Restart();
-            var grid = sdf.Grid;
-            int nx = grid.ni, ny = grid.nj, nz = grid.nk;
-            long count = (long)nx * ny * nz;
-            if (count > p.Sdf_Max_Grid_Samples) throw new InvalidOperationException("SDF grid exceeds sample limit.");
-            var data = new float[(int)count];
-            bool inside = false;
-            for (int z=0; z<nz; z++)
-            for (int y=0; y<ny; y++)
-            for (int x=0; x<nx; x++)
-            {
-                float v = grid[x,y,z];
-                if (!Finite(v)) throw new InvalidOperationException("Non-finite SDF sample.");
-                data[x+nx*(y+ny*z)] = v;
-                inside |= v < 0;
-            }
-            if (!inside) throw new InvalidOperationException("No interior SDF samples. Check mesh or reduce spacing.");
-            GaussianFilter.Smooth(data,nx,ny,nz,sigma/sdf.CellSize);
-            double maxIso = p.Sdf_Preserve_Volume ? offset : 0;
-            for (int z=0; z<nz; z++)
-            for (int y=0; y<ny; y++)
-            for (int x=0; x<nx; x++)
-            {
-                float v = data[x+nx*(y+ny*z)];
-                if (!Finite(v)) throw new InvalidOperationException("Non-finite smoothed SDF sample.");
-                if ((x==0 || y==0 || z==0 || x==nx-1 || y==ny-1 || z==nz-1) && v <= maxIso)
-                    throw new InvalidOperationException("SDF boundary is not outside the requested surface. More padding required.");
-                grid[x,y,z] = v;
-            }
-            double filterSeconds = timer.Elapsed.TotalSeconds;
-            timer.Restart();
-            var field = new DenseGridTrilinearImplicit(grid,sdf.GridOrigin,sdf.CellSize);
             // Predict the first extraction level without constructing a mesh. The field
             // estimate is never an acceptance test or a measured mesh-volume bracket.
             var trace = new List<string>();
@@ -97,7 +47,7 @@ namespace ABE
                 var fieldTimer = Stopwatch.StartNew();
                 FieldVolumeEstimator estimator;
                 string reason;
-                if (FieldVolumeEstimator.TryCreate(data, nx, ny, nz, sdf.CellSize, offset,
+                if (FieldVolumeEstimator.TryCreate(data, nx, ny, nz, built.Spacing, offset,
                     p.Sdf_Field_Epsilon_Voxels, p.Sdf_Field_Subsamples,
                     p.Sdf_Max_Grid_Samples, out estimator, out reason))
                 {
@@ -116,12 +66,11 @@ namespace ABE
             }
             double meshStart = seed;
             var meshTimer = Stopwatch.StartNew();
-            var origin = sdf.GridOrigin;
-            var gridOrigin = new Point3D(origin.x, origin.y, origin.z);
+            var gridOrigin = built.Origin;
             MeshSolution solution;
             try
             {
-                solution = SolveMesh(field, data, nx, ny, nz, gridOrigin, sdf.CellSize,
+                solution = SolveMesh(field, data, nx, ny, nz, gridOrigin, built.Spacing,
                     cube, seed, target, offset, tol, p, extractionTrace, trace);
             }
             catch (InvalidOperationException ex) when (seed != 0)
@@ -131,7 +80,7 @@ namespace ABE
                 // Do not suppress unrelated errors or relax any geometry checks.
                 trace.Add("Hybrid mesh solve failed; restarting at c=0: " + ex.Message.Split('\n')[0]);
                 meshStart = 0;
-                solution = SolveMesh(field, data, nx, ny, nz, gridOrigin, sdf.CellSize,
+                solution = SolveMesh(field, data, nx, ny, nz, gridOrigin, built.Spacing,
                     cube, 0, target, offset, tol, p, extractionTrace, trace);
             }
             double meshSeconds = meshTimer.Elapsed.TotalSeconds;
@@ -377,31 +326,12 @@ namespace ABE
             return Finite(result) && result > 0 ? result : double.NaN;
         }
 
-        private static double Lerp(double a, double b, double t)
-        { return a + (b-a)*t; }
-
-        // Analytic partial derivatives of a trilinear cell, in physical units.
-        // Flat storage is x + nx*(y + ny*z), matching the smoothed SDF buffer.
         private static double GradientMagnitude(float[] data, int nx, int ny, int nz,
             Point3D origin, double h, Point3D point)
         {
-            double x=(point.X-origin.X)/h, y=(point.Y-origin.Y)/h, z=(point.Z-origin.Z)/h;
-            if (!Finite(x) || !Finite(y) || !Finite(z) ||
-                x<0 || y<0 || z<0 || x>nx-1 || y>ny-1 || z>nz-1 ||
-                nx<2 || ny<2 || nz<2) return double.NaN;
-            int ix=Math.Min(nx-2,(int)Math.Floor(x));
-            int iy=Math.Min(ny-2,(int)Math.Floor(y));
-            int iz=Math.Min(nz-2,(int)Math.Floor(z));
-            double u=x-ix, v=y-iy, w=z-iz;
-            int stride=nx*ny, i=ix+nx*iy+stride*iz;
-            double p000=data[i], p100=data[i+1];
-            double p010=data[i+nx], p110=data[i+nx+1];
-            double p001=data[i+stride], p101=data[i+stride+1];
-            double p011=data[i+stride+nx], p111=data[i+stride+nx+1];
-            double gx=Lerp(Lerp(p100-p000,p110-p010,v),Lerp(p101-p001,p111-p011,v),w)/h;
-            double gy=Lerp(Lerp(p010-p000,p110-p100,u),Lerp(p011-p001,p111-p101,u),w)/h;
-            double gz=Lerp(Lerp(p001-p000,p101-p100,u),Lerp(p011-p010,p111-p110,u),v)/h;
-            return Math.Sqrt(gx*gx+gy*gy+gz*gz);
+            double value; Vector3D gradient;
+            return TrilinearField.TrySample(data,nx,ny,nz,origin,h,point,out value,out gradient)
+                ? gradient.Length : double.NaN;
         }
         // Profile each stage separately, including failures. No geometry changes.
         private static IMesh Extract(DenseGridTrilinearImplicit field, double cube, double iso,
@@ -522,7 +452,7 @@ namespace ABE
         }
         // Conservative repair for two closed shells sharing a single four-face edge.
         // No vertex positions or triangles are deleted, moved, or added (only indices).
-        private static bool TrySplitTouchingShells(IMesh mesh, out IMesh result, out string status)
+        internal static bool TrySplitTouchingShells(IMesh mesh, out IMesh result, out string status)
         {
             result = null;
             status = "not applicable";
@@ -755,7 +685,7 @@ namespace ABE
                 return x ^ (x >> 33);
             }
         }
-        private sealed class EdgeKeyComparer : IEqualityComparer<long>
+        internal sealed class EdgeKeyComparer : IEqualityComparer<long>
         {
             public static readonly EdgeKeyComparer Instance = new EdgeKeyComparer();
             public bool Equals(long a, long b) { return a == b; }
@@ -798,7 +728,7 @@ namespace ABE
             state.Balance += a < b ? 1 : -1;
             edges[key] = state;
         }
-        private static double CheckedVolume(IMesh mesh)
+        internal static double CheckedVolume(IMesh mesh)
         {
             int n = mesh.Positions.Count, m = mesh.TriangleIndices.Count;
             if (n==0 || m==0 || m%3!=0)
