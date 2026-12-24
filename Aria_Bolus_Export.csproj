@@ -76,6 +76,11 @@
   <ItemGroup>
     <Compile Include="GaussianFilter.cs" />
     <Compile Include="TrilinearField.cs" />
+    <Compile Include="AlignedExtractionField.cs" />
+    <Compile Include="FastMarchingCubes.cs" />
+    <Compile Include="MarchingCubesCases.cs" />
+    <Compile Include="SdfDistanceGrid.cs" />
+    <Compile Include="TriangleDistance.cs" />
     <Compile Include="SmoothedDistanceField.cs" />
     <Compile Include="CorrespondenceGeometry.cs" />
     <Compile Include="MeshRefiner.cs" />
@@ -93,6 +98,9 @@
     <Compile Include="SDF_Reconstruction.cs" />
     <Compile Include="FieldVolumeEstimator.cs" />
     <Compile Include="STL_Exporter.cs" />
+    <Compile Include="SdfStlExport.cs" />
+    <Compile Include="StlQuantization.cs" />
+    <Compile Include="StlReduction.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="param_config.xml">

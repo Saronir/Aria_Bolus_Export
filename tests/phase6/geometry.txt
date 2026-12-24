@@ -1,0 +1,61 @@
+bolus local_stl  12 byte-identical pairs in original triangle order. 3,432,024 oriented triangles compared.
+medium medium  4 byte-identical pairs in original triangle order. 1,144,016 oriented triangles compared.
+stepped reference  4 byte-identical pairs in original triangle order. 8,384 oriented triangles compared.
+stepped dense4  4 byte-identical pairs in original triangle order. 129,280 oriented triangles compared.
+stepped large8  4 byte-identical pairs in original triangle order. 508,736 oriented triangles compared.
+stepped40 reference  4 byte-identical pairs in original triangle order. 12,400 oriented triangles compared.
+stepped40 dense4  4 byte-identical pairs in original triangle order. 194,992 oriented triangles compared.
+stepped40 large8  4 byte-identical pairs in original triangle order. 780,592 oriented triangles compared.
+near near_node  4 byte-identical pairs in original triangle order. 1,143,888 oriented triangles compared.
+tilted tilted  4 byte-identical pairs in original triangle order. 1,218,008 oriented triangles compared.
+box box  4 byte-identical pairs in original triangle order. 1,148,928 oriented triangles compared.
+fallback fallback  4 byte-identical pairs in original triangle order. 1,144,008 oriented triangles compared.
+recheck reference  12 byte-identical pairs in original triangle order. 25,152 oriented triangles compared.
+recheck dense4  12 byte-identical pairs in original triangle order. 387,840 oriented triangles compared.
+recheck large8  12 byte-identical pairs in original triangle order. 1,526,208 oriented triangles compared.
+small local_stl  60 byte-identical pairs in original triangle order. 125,760 oriented triangles compared.
+
+All 24 measured Bolus1_312 triangle streams matched the saved Phase 4 serial reference.
+SHA-256 of little-endian XYZ doubles in triangle order
+3cf0a28757595c7f609231c0f7b965fb33455395a8672b9f263685d5f375cc44
+
+[Separate grid and indexed mesh comparisons, stl]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 2 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, standard]
+reference round 0 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,050 vertices, 6,288 ordered triangle indices
+dense4 round 0 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 16,162 vertices, 96,960 ordered triangle indices
+large8 round 0 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 63,594 vertices, 381,552 ordered triangle indices
+reference round 1 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,050 vertices, 6,288 ordered triangle indices
+dense4 round 1 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 16,162 vertices, 96,960 ordered triangle indices
+large8 round 1 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 63,594 vertices, 381,552 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, medium]
+medium round 0 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,004 vertices, 858,012 ordered triangle indices
+medium round 1 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,004 vertices, 858,012 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, box]
+box round 0 byte-identical 317x45x275 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,922,875 raw and 3,922,875 filtered samples, 143,618 vertices, 861,696 ordered triangle indices
+box round 1 byte-identical 317x45x275 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,922,875 raw and 3,922,875 filtered samples, 143,618 vertices, 861,696 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, offgrid]
+reference round 0 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,552 vertices, 9,300 ordered triangle indices
+dense4 round 0 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 24,376 vertices, 146,244 ordered triangle indices
+large8 round 0 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 97,576 vertices, 585,444 ordered triangle indices
+reference round 1 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,552 vertices, 9,300 ordered triangle indices
+dense4 round 1 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 24,376 vertices, 146,244 ordered triangle indices
+large8 round 1 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 97,576 vertices, 585,444 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, near]
+near_node round 0 byte-identical 370x140x259 origin (-92.30000305175781, -34.800025939941406, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 142,988 vertices, 857,916 ordered triangle indices
+near_node round 1 byte-identical 370x140x259 origin (-92.30000305175781, -34.800025939941406, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 142,988 vertices, 857,916 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, tilted]
+tilted round 0 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 152,253 vertices, 913,506 ordered triangle indices
+tilted round 1 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 152,253 vertices, 913,506 ordered triangle indices
+
+[Separate grid and indexed mesh comparisons, box-default]
+box round 0 byte-identical 317x45x275 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,922,875 raw and 3,922,875 filtered samples, 143,618 vertices, 861,696 ordered triangle indices
+box round 1 byte-identical 317x45x275 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,922,875 raw and 3,922,875 filtered samples, 143,618 vertices, 861,696 ordered triangle indices

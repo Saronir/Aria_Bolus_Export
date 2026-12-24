@@ -1,0 +1,2 @@
+local_stl  12 byte-identical pairs
+local_stl  286,002 oriented triangles  12 pairs  maximum corner difference across runs 0 to 0 mm

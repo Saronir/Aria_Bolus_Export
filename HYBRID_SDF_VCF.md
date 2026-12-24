@@ -2,8 +2,9 @@
 
 Baseline: `Aria_Bolus_Export-correspondence-refined.zip` (December 10).
 This is a third correspondence-preserving mode, not the older `SDF` reconstruction
-mode's `sdf_volume_solver=HYBRID` field predictor. The supplied XML selects it for
-non-clinical comparison. Existing SDF_DEFORMATION and VOLUME_CONSTRAINED_TAUBIN
+mode's `sdf_volume_solver=HYBRID` field predictor. The sample XML now selects
+`SDF`. To evaluate this correspondence mode, set `smoothing_method` to
+`SDF_VCF_HYBRID`. Existing SDF_DEFORMATION and VOLUME_CONSTRAINED_TAUBIN
 remain available; the hard displacement limit, face guards, refinement and
 volume-correction implementation are unchanged. No new dependencies.
 

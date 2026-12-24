@@ -1,356 +1,252 @@
-> **Performance update:** This manual describes the original mesh-only correction. See `PERFORMANCE_UPDATE.md` for the optional hybrid scalar-field predictor and updated diagnostics. The original mathematical and mesh-validation steps remain applicable.
+# Phase 8 developer manual for SDF reconstruction
 
-# Signed-distance field reconstruction
+Use the [end-to-end guide](SDF_Guide.md) for setup and a worked Eclipse run. This manual explains the numerical decisions in the C# implementation. The [Phase 8 export study](SDF_PHASE8.md) contains the file benchmarks, geometry measurements and reproduction commands.
 
-**Developer manual | Aria Bolus Export**
+**Scope.** Experimental use with dummy structures. A global volume check cannot establish surface fit, local thickness, anatomical alignment or dose accuracy. Changes that preserve global volume can still alter a small corner, a thin wall or a gap.
 
-Source baseline: uploaded archive `Aria_Bolus_Export-SDF.zip`, commit `2a7acd256e16b4c5471de9f8c1cbdd10b8ff34e0`. This manual describes the implementation in `SDF_Reconstruction.cs` and `GaussianFilter.cs`, not an idealized replacement algorithm. Line references refer to the unchanged uploaded SDF source. All numerical examples are illustrative, not measured clinical results.
+## 1. Follow one structure through the code
 
-## 1. Mental model and execution map
+Build the solution for **Release | x64** using .NET Framework 4.8, C# 7.3 and WPF. Restore geometry3Sharp 1.0.324 through [packages.config](packages.config) and resolve the local VMS API and Types references. The [project file](Aria_Bolus_Export.csproj) lists each compiled source explicitly. The optimized assembly is `bin\x64\Release\Bolus_Export.esapi.dll`. Phase 8 uses the scalar distance kernel and multiple grid workers. The former ReleaseSIMD configuration and System.Numerics.Vectors package are absent.
 
-The algorithm changes the representation of the bolus twice: from a triangular surface into a sampled scalar field, and then back into a triangular surface. Smoothing is performed on the field, not on the original vertices. A numerical search then adjusts the level of that field used to extract the final surface. It does not repeatedly smooth the mesh.
+The project copies [param_config.xml](param_config.xml) to the build output with `PreserveNewest`. Verify the deployed copy beside the executing assembly, including the existing base export directory. [Param_config](param_config.cs) parses invariant-culture numbers and requires the `params` root. It reads and checks settings for several modes before dispatch. A malformed value in an unused section can prevent startup. The XML version element is informational.
 
-```text
-Eclipse Structure.MeshGeometry
-    -> Mesh (copy of positions and triangle indices)
-    -> Prepare (validate / repair input)
-    -> DMesh3 (geometry3Sharp)
-    -> MeshSignedDistanceGrid.Compute()
-    -> GaussianFilter.Smooth()
-    -> DenseGridTrilinearImplicit
-    -> Extract(c = 0): Marching Cubes + Prepare
-    -> optional isovalue search: Extract(c_trial) repeatedly
-    -> final checks and orientation
-    -> STL_Exporter.ExportMeshToSTL()
-```
-
-**Three representations.** An indexed mesh contains a list of points and triples of integer indices. A grid contains a single floating-point number at each regularly spaced location. An implicit field evaluates the interpolated grid at arbitrary positions. Marching Cubes samples that implicit field to produce a new indexed mesh with its own vertices and triangles.
-
-**Why this method?** Eclipse contour-derived surfaces may contain stair-step artifacts or touching shells. Direct vertex smoothing can reduce stair steps but preserves existing connectivity and can shrink the shape. SDF reconstruction can change connectivity and remove some artifacts, but it also introduces sampling and smoothing errors. Volume correction mitigates one global error; it does not recover the exact original shape.
-
-**Key symbols**
-
-| Symbol | Meaning | Units |
+| Stage | Entry point | Result |
 |---|---|---|
-| x | Position in patient-coordinate space | mm |
-| φ(x) | Signed distance before smoothing | mm |
-| ψ(x) | Gaussian-smoothed scalar field | mm |
-| h | SDF grid spacing (`h`) | mm |
-| q | Marching Cubes cell size (`cube`) | mm |
-| σ | Gaussian standard deviation (`sigma`) | mm |
-| c | Extraction isovalue (`iso`, `trial`) | mm |
-| V(c) | Validated extracted mesh volume | mm³ |
-| Vtarget | Prepared input mesh volume (`target`) | mm³ |
-| ε | Relative volume tolerance (`tol`) | dimensionless |
+| Select and copy | [Script.Execute](Script.cs), [Mesh](Mesh.cs) | Private positions and triangle indices for each qualifying segment |
+| Prepare | [SDF_Reconstruction.ReconstructForExport](SDF_Reconstruction.cs) and `Prepare` | Checked input and target volume in mm³ |
+| Sample and filter | [SmoothedDistanceField.Create](SmoothedDistanceField.cs) | A filtered float grid, its origin and spacing, and an interpolated field |
+| Predict | [FieldVolumeEstimator](FieldVolumeEstimator.cs) | Optional first level for HYBRID |
+| Extract and correct | `SolveMesh` and `ExtractChecked` in [SDF_Reconstruction.cs](SDF_Reconstruction.cs) | Validated mesh at the best accepted isovalue |
+| Serialize | [SdfStlExport.Write](SdfStlExport.cs) | A completed file, its measured size, timings and any fallback reason |
 
-The code calls the grid and interpolated field `sdf` and `field`; this manual uses φ for the original signed distance and ψ for the smoothed field to emphasize that the smoothed result need not be an exact signed-distance function.
+`Script.Execute` needs a structure set. It processes structures with `HasSegment` true whose IDs contain `bolus`, ignoring case. The code copies `Structure.MeshGeometry` into WPF collections on the script thread. Every three indices define a triangle, and their order fixes the normal direction. Coordinates pass through in the supplied XYZ frame in millimetres. The exporter applies no automatic rotation, translation, axis exchange or rescaling.
 
-## 2. Entry point and mesh representation
+For `smoothing_method=SDF`, the entry point receives both checked volumes from `ReconstructForExport`. The public `Reconstruct` wrapper still returns the mesh and report to existing callers. Only the script initiates file export in this workflow. A reconstruction failure stops processing and includes the structure ID in the exception. Files from earlier structures can remain.
 
-**Read:** `Script.cs`, `Mesh.cs`, `param_config.cs`; `Reconstruct`, lines 14–37.
+### Which settings belong to which method?
 
-`Script.Execute` requires a selected structure set, creates `Param_config`, and visits structures with a segment whose IDs contain `bolus` (case-insensitive). `new Mesh(structure)` copies the two WPF collections. This means smoothing operates on the copy, not on the Eclipse structure. `IMesh.Positions[i]` contains a `Point3D`; every three entries in `TriangleIndices` form a triangle. For instance `[0, 1, 2, 0, 2, 3]` represents two triangles sharing the edge 0–2. The order of each triple controls its normal direction.
+`sdf_volume_solver=HYBRID` selects a starting-level predictor inside SDF reconstruction. `smoothing_method=SDF_VCF_HYBRID` selects a different, correspondence-based smoother. SDF reconstructs connectivity from a scalar field, so its output has no one-to-one vertex correspondence with the input. The settings `mesh_max_triangles`, `mesh_max_edge_length`, `max_displacement` and `smoothing_iterations` do not control the SDF output mesh.
 
-`Param_config` loads `param_config.xml` next to the executing assembly. Missing optional elements use defaults from `Get`; `export_path` is required and its directory must exist. Decimal parsing uses invariant culture. The `version` element is not currently read. Several settings are validated at configuration load even if a different smoothing mode is selected.
+The remaining methods use the original ASCII export route. `NONE` copies the geometry. [Laplacian smoothing](LaplacianSmoother.cs) moves each vertex from p to p + λ(m − p), where m is the mean of its unique one-ring neighbours. Each pass uses the previous positions. [Constrained Taubin smoothing](ConstrainedTaubinSmoother.cs) uses a positive λ pass and a negative μ pass, then limits cumulative displacement from the original position. See [correspondence modes](CORRESPONDENCE_MODES.md) for `SDF_DEFORMATION`, `VOLUME_CONSTRAINED_TAUBIN` and the [SDF-VCF hybrid](HYBRID_SDF_VCF.md).
 
-The switch in `Script.cs` selects NONE, LAPLACIAN, TAUBIN or SDF. For SDF, `Reconstruct` returns a replacement `IMesh` plus a text report. The report is shown before exporting. An exception is wrapped with the structure ID; the failing structure is not exported, but earlier structures may already have been written.
+## 2. Establish the reference volume
 
-### Step 1 — Check configuration and prepare input
+The target is the absolute signed volume of the **prepared input mesh**. The algorithm does not read `Structure.Volume` to set this target. A repair can change the reference surface. Record the repair counts when comparing runs.
 
-`Reconstruct` reads grid spacing, cube size, sigma, offset, tolerance and limits. It rejects nonfinite or invalid values. It calls `Prepare(source, ..., allowSplit: true, out signedVolume)`. See Section 3 for the actual repair sequence. The important distinction is that `target = Math.Abs(signedVolume)` is computed from the prepared triangular surface. It is not the volume stored in `Structure.Volume` and is not necessarily identical to the original unprepared geometry.
+### Signed tetrahedra and edge incidence
 
-A `g3.DMesh3` is built by appending each point and then each triangle. If the aggregate signed volume is negative, the second and third indices are exchanged for all triangles. This reverses the overall winding convention. A rejected `AppendTriangle` triggers an exception. The external geometry library is version 1.0.324; the archive contains its reference, not its implementation or DLL. Do not assume undocumented library internals from the wrapper code.
+For an oriented triangle with vertices a, b and c, subtract a common origin o from each vertex. Write u = a − o, v = b − o and w = c − o. The scalar triple product gives six times the signed volume of the tetrahedron with apex o.
 
-## 3. Mesh validation, repair and volume
+$$
+V_{\mathrm{signed}} = \frac{1}{6}\sum_{f} u_f \cdot (v_f \times w_f),
+\qquad V_{\mathrm{target}} = |V_{\mathrm{signed}}|.
+$$
 
-**Read:** `Prepare` (lines 391–446), `TrySplitTouchingShells`, `FillSmallHoles`, `Weld`, `CleanTriangles`, `CheckedVolume` (lines 725–779).
+`CheckedVolume` copies the WPF data to arrays. `CheckArrays` uses the first position as o to reduce coordinate magnitudes. It checks finite positions, index ranges, repeated IDs and triangle area, then accumulates volume and directed edge incidence. A squared cross-product norm at or below 10⁻²⁴ is degenerate. The indexed extractor can temporarily flag these raw faces for cleanup, but it cannot accept their provisional volume.
 
-### Step 2 — Establish a trustworthy closed mesh
+Each undirected edge has two endpoint IDs in ascending order. Its balance adds +1 for a traversal from low to high and −1 for the reverse. An accepted edge has exactly two uses and balance zero. One use indicates an open edge, three or more indicate a nonmanifold edge and two uses with equal direction indicate inconsistent winding. This test alone cannot detect every bad vertex fan or self-intersection.
 
-A signed distance requires a meaningful inside/outside distinction. The program first tries `CheckedVolume` on the indexed mesh as-is. It copies the WPF collections to arrays, rejects empty/malformed data, nonfinite vertices, invalid indices, repeated vertex IDs or near-zero-area triangles, and accumulates edge counts and signed volume in one face pass.
+The code rejects a nonfinite or essentially zero aggregate volume. It uses the absolute value **after** summation. Inconsistent orientations of disconnected shells can therefore cause cancellation. The conversion to geometry3Sharp reverses every triangle when the aggregate sign is negative. It does not determine the desired orientation separately for each shell. Volume is computed in mm³ and divided by 1,000 for cm³.
 
-Every undirected edge is encoded as `(minIndex << 32) | maxIndex`. Each directed use increments the count and adds +1 if a < b, otherwise −1. A closed consistently wound triangle surface should have exactly two incident faces per edge with balance zero. One face means an open edge; more than two means nonmanifold; two in the same direction means inconsistent orientation. These tests do not prove a mesh has no self-intersections or nonmanifold vertices.
+### Repair sequence
 
-For a triangle with vertices a, b, c, choose a common origin o and compute vectors u = a − o, v = b − o, w = c − o. The signed tetrahedral volume contribution is:
+`Prepare` and `RepairInvalid` try the following operations in order, returning once a candidate validates.
 
-**Vtriangle = u · (v × w) / 6**
+1. Validate the indexed source directly. Distinct IDs at identical coordinates can carry topological meaning.
+2. Remove degenerate faces and recheck if any were removed. This step is allowed even with `mesh_auto_repair=false`.
+3. If the result is invalid and automatic repair is disabled, stop.
+4. For input only, try separating two shells that share one balanced four-face edge. All other edges must have normal incidence. A breadth-first traversal through ordinary edges must split the four incident faces into two groups of two. Duplicate shared IDs by component while keeping positions and triangles geometrically fixed. SDF uses `mesh_auto_repair` here. The separate `mesh_repair_nonmanifold` setting belongs to correspondence preparation.
+5. If enabled, cap eligible holes on the cleaned mesh. Boundary edges must form simple loops with a single incoming and outgoing edge per vertex. Each loop must meet the configured count and pairwise diameter limits, be strictly convex and lie within min(0.01 mm, 0.02 × diameter) of its plane. A fan closes the loop with winding opposite the boundary.
+6. Weld the original source, remove degenerate faces again and recheck. If necessary, try bounded hole filling on the welded mesh and recheck.
+7. If validation still fails, report the failed stages. No candidate with an unresolved edge defect supplies a target or an accepted volume.
 
-Summing these contributions over a closed oriented mesh gives its signed volume. The origin is the first mesh position, reducing coordinate magnitudes. The code uses the absolute aggregate volume for the target and candidates. Oppositely oriented disconnected shells can cancel, so passing these checks alone is not a complete geometric proof. In the report, mm³ is converted to cm³ by division by 1000.
+At zero tolerance the weld matches equal coordinates. For positive tolerance a spatial index searches the current cell and its 26 neighbours for a retained point within the distance limit. The retained point becomes the representative. Merging distinct points can move incident faces, and competing representatives can make traversal order matter. The indexed extraction path has additional guards described in section 6.
 
-### Step 3 — Attempt conservative repair only when needed
+## 3. Build the distance grid
 
-The exact fallback order in `Prepare` is:
+Let h denote `sdf_voxel_spacing`, q denote `sdf_cube_size`, σ denote `sdf_gaussian_sigma`, and d denote `sdf_max_iso_offset`. All four use millimetres. For a point x near the surface S, the magnitude of the ideal signed distance φ(x) is the minimum distance to a point on S. Material has negative sign and the exterior positive sign. On a planar boundary at x = 0 with material at x < 0, φ(x) = x.
 
-1. Return the original mesh if directly valid (fast path).
-2. Run `CleanTriangles`; remove degenerate faces, reject malformed indices. If faces were removed and the result validates, return it. This can occur even when automatic repair is disabled.
-3. If `mesh_auto_repair` is false, throw an error.
-4. For the input mesh only (`allowSplit = true`), attempt touching-shell separation. If accepted, return it.
-5. If enabled, attempt small-hole caps on the cleaned indexed mesh; return only if caps were added and validation succeeds.
-6. Weld the original source, clean degenerate triangles, and validate. If still invalid, optionally cap small holes on the welded mesh and validate again.
-7. If all attempts fail, throw with before-weld, split, after-weld and after-hole diagnostics.
+### Lattice and memory limits
 
-**Touching shells.** `TrySplitTouchingShells` handles exactly one balanced four-face edge with every other edge valid. It creates a graph of faces connected across ordinary edges, ignoring the offending seam. Breadth-first search labels connected components. The four seam faces must divide into two separate groups of two. It duplicates shared vertex IDs by component without moving any coordinates or adding faces. The candidate must pass validation. This is not a general nonmanifold repair algorithm.
+[SmoothedDistanceField.Create](SmoothedDistanceField.cs) copies the prepared triangles into a geometry3Sharp `DMesh3` with the aggregate orientation corrected. A rejected triangle stops reconstruction. The exact-distance band must cover the filter support and the permitted level search.
 
-**Small holes.** Boundary edges are collected with reverse direction so a new cap is wound opposite to the existing boundary. Each boundary vertex must have one incoming and one outgoing edge. A loop is eligible only within the configured edge count and pairwise diameter, approximately planar (distance ≤ min(0.01 mm, 0.02 × diameter)), and strictly convex by cross-product tests. A triangle fan from the first boundary vertex closes the loop. A failed global validation rejects the repair.
+$$
+w = \max\left(3,\left\lceil\frac{3\sigma+d+2\max(h,q)}{h}\right\rceil+3\right).
+$$
 
-**Welding.** Exact coordinates are matched first. For a positive tolerance, a spatial hash partitions space into bins of size tolerance; the current bin plus 26 neighbors are searched for the closest already retained point within tolerance. Indices are remapped, and any resulting degenerate triangles are removed. This changes geometry when distinct nearby points merge; it is not indiscriminate averaging.
+The code rejects w > 256. The shipped settings h = q = σ = d = 0.50 mm give w = 9 cells. [SdfDistanceGrid.Compute](SdfDistanceGrid.cs) pads the mesh bounding box by 2wh on each side, here 9 mm. It uses float arithmetic for the lattice origin, spacing and extents. For each axis the code divides the padded extent by h, truncates the quotient and adds one node.
 
-**Performance detail.** `EdgeKeyComparer` uses `Mix64` before folding to a 32-bit hash; this reduces collisions that arise from XOR-folding nearby packed vertex IDs. `PointKeyComparer` hashes coordinate bit patterns and normalizes signed zero. Hashing changes lookup performance, not equality or physical coordinates. The fast path avoids unnecessary cleaning, welding and WPF copies on already-valid meshes.
+The initial grid estimate along each axis is ceil(extent/h) + 2w + 10. The extraction estimate uses that estimate × h/q + 3. Products of the three dimensions are compared with `sdf_max_grid_samples`. The code separately checks the actual SDF dimensions before allocating the dense grid. The field predictor checks the number of stored transition samples against the same cap.
 
-## 4. Construct the signed-distance grid
+These checks limit sample counts. Memory also includes triangle data, worker arrays, Gaussian scratch and the mesh. At the default cap of 30 million samples, one float array occupies 120 MB. At fixed physical extent, halving h can increase sample count about eightfold. Padding changes the exact ratio.
 
-**Read:** `Reconstruct`, lines 38–72.
+### Per-slice work and sign
 
-### Step 4 — Define the mathematical field
+The flat index is `x + nx * (y + ny * z)`. X changes fastest. Grid point (i, j, k) is at the grid origin plus h(i, j, k). A worker owns one complete XY plane at a time and obtains the next Z index from a shared counter. The number of worker slots is min(nz, logical processor count). Workers reuse private scratch arrays.
 
-For a surface S, the unsigned distance at point x is the minimum Euclidean distance from x to any point on S. Assign a negative sign inside, positive outside, and zero on the boundary:
+The grid builder bins triangles in slabs of 16 Z planes, visits nearby faces first and rejects candidates whose squared bounding-box distance already exceeds the current squared minimum. [TriangleDistance](TriangleDistance.cs) caches terms for the projected barycentric calculation. A projection inside the triangle gives the point-to-plane distance. Outside, the code checks the appropriate line segments. Pathological inputs use the geometry3Sharp distance routine. Computation uses doubles and the stored distances are floats.
 
-- φ(x) < 0: inside the bolus.
-- φ(x) = 0: on the boundary.
-- φ(x) > 0: outside the bolus.
+For each Y and Z pair the implementation projects faces onto the YZ plane and accumulates signed intersections along X using the geometry3Sharp edge tie rule. Positive running winding gives a negative distance. The initial far value is (nx + ny + nz)h. Samples outside the evaluated band can retain that signed sentinel, so the stored grid is unsuitable as a global distance map. The code rejects nonfinite samples or a grid with no negative samples. A thin region can fall between grid nodes.
 
-For an ideal flat boundary at x = 0 with material at x < 0, φ(x) = x. A grid with h = 0.5 mm samples values such as −1, −0.5, 0, +0.5, +1 mm. The original shape can be represented by the set of points where φ = 0. This is a scalar representation of the geometry, not CT intensity, dose, occupancy probability or material density.
+## 4. Smooth the scalar field once
 
-### Step 5 — Choose spacing, narrow band and memory guard
+[GaussianFilter.Smooth](GaussianFilter.cs) converts σ to grid units s = σ/h using the actual stored spacing. At σ = 0 it returns the original samples. Marching Cubes still runs in SDF mode. For s > 0 the one-dimensional kernel has radius R = ceil(3s).
 
-The code constructs `MeshSignedDistanceGrid(dm, (float)h)`. Near the surface, accurate distances are especially important because the Gaussian filter mixes neighboring values and the isosurface may be shifted by the correction. The wrapper requests an exact band width in grid cells:
+$$
+K_k = \frac{\exp[-k^2/(2s^2)]}{\sum_{j=-R}^{R}\exp[-j^2/(2s^2)]}.
+$$
 
-`band = ceil((3σ + offset + 2 max(h, cube))/h) + 3`
+At s = 1 the seven coefficients are approximately 0.0044, 0.0540, 0.2420, 0.3991, 0.2420, 0.0540 and 0.0044. The separable filter applies X, Y, then Z. At each boundary it clamps sample indices to the nearest valid node. Interior work scales as roughly 3N(2R+1) for N nodes. Two float buffers alternate roles. The last pass leaves its output in the scratch buffer and the grid adopts that buffer directly. Constant far-field intervals can be skipped when the kernel reproduces the same float exactly.
 
-`width = max(3, band)`; a band greater than 256 is rejected. With the supplied h = cube = σ = offset = 0.50 mm, the width is 9 cells. The padding includes the nominal three-sigma filter support, permitted offset, and extra sampling margin. The actual distance computation and band semantics are delegated to geometry3Sharp.
+The resulting field ψ can round corners, shrink thin regions and join nearby surfaces. Its gradient magnitude may depart from one. The code checks all filtered values for finiteness. Boundary samples must be strictly above d when volume preservation is enabled and strictly above zero otherwise. The code stops if the requested level could reach the grid boundary.
 
-Each estimated grid dimension is `ceil(extent/h) + 2*width + 10`, where extent is the coordinate range of the input mesh along that axis. The extra 10 samples are a conservative implementation margin. The product is compared to `sdf_max_grid_samples`; a second estimate checks the Marching Cubes grid using `(nxEst*h/cube + 3)` and its y/z equivalents. These are guards, not exact allocation predictions. The actual SDF sample count is checked after `Compute()`.
+The interpolated field uses the eight corner values of a grid cell. With fractional coordinates u, v, w, each corner contributes its value times the corresponding weights chosen from (1−u, u), (1−v, v) and (1−w, w). [AlignedExtractionField](AlignedExtractionField.cs) can crop the extraction domain around all potentially active samples and read the grid directly when q equals the stored spacing and all relevant lattice positions remain identical. Otherwise the extractor uses the general interpolated path. All correction trials reuse the same filtered field.
 
-### Step 6 — Compute and copy the grid
+## 5. Predict the first extraction level
 
-`Compute()` fills the library grid. The wrapper reads dimensions `grid.ni`, `grid.nj`, `grid.nk`, uses a long integer for the product, allocates a float buffer and copies all samples. It rejects nonfinite values or a grid with no negative samples. A very thin bolus can fall between grid points and lack sampled interior even if its continuous surface encloses volume.
+The surface is ψ(x) = c and its continuous enclosed region is ψ(x) ≤ c. Increasing c expands the sublevel set. The local normal motion is approximately Δc/|∇ψ| at a regular point. An isovalue limit therefore cannot serve as a geometric displacement limit.
 
-The index formula is `index = x + nx*(y + ny*z)`. In other words, x changes fastest, then y, then z. This layout is shared by the Gaussian filter and gradient evaluator. For nx = 4, ny = 3, sample (2,1,1) is index 18. The physical coordinate is grid origin + cell size × grid index. The library's actual `sdf.CellSize` and `sdf.GridOrigin` are used when needed.
+`MESH` begins at c = 0. The supplied `HYBRID` solver can predict a different first level if volume preservation is enabled and d > 0. The predictor selects a starting point. Acceptance always uses an extracted and validated mesh.
 
-The grid cost grows approximately as h⁻³ for a fixed 3D bounding box (padding complicates the exact relationship). Halving h can increase sample counts about eightfold. At 30 million samples, one float array alone occupies 120 MB (about 114 MiB). Library buffers, Gaussian scratch, meshes and dictionaries add further memory usage.
+[FieldVolumeEstimator](FieldVolumeEstimator.cs) integrates over (nx−1)(ny−1)(nz−1) cells. It subdivides each active cell into r³ equal subcells using `sdf_field_subsamples` for r, samples the trilinear interpolant at their centres, and uses a transition half-width ε = h × `sdf_field_epsilon_voxels`. Let t = (c−ψ)/ε. The regularized interior indicator H(t) is zero for t ≤ −1, one for t ≥ 1 and 1/2 + 3t/4 − t³/4 between them. For subcell samples i the estimator computes both the volume and its derivative.
 
-## 5. Gaussian smoothing of the field
+$$
+\widehat V(c)=(h/r)^3\sum_i H(t_i),
+\qquad
+\widehat V'(c)=\frac{(h/r)^3}{\varepsilon}
+\sum_{|t_i|<1}\frac{3}{4}(1-t_i^2).
+$$
 
-**Read:** `GaussianFilter.Smooth`; `Reconstruct`, lines 73–86.
+The algorithm counts permanently interior samples once, skips permanently exterior samples and stores only possible transition samples. It uses the extrema of the eight corners to skip saturated cells. The reported band count refers to this stored subset, separate from the distance band's width w.
 
-### Step 7 — Convert physical sigma to grid units
+The predictor evaluates zero first, then the necessary endpoint if needed. With a strict bracket it attempts safeguarded Newton steps and uses bisection periodically or when a proposal is unsafe. Its relative stopping tolerance is min(`sdf_volume_tolerance`, 0.0001). The field iteration limit excludes the initial zero and endpoint evaluations. If the regularized band reaches the boundary, exceeds its storage cap or cannot yield a converged prediction, the mesh solve starts at zero. If a nonzero seeded mesh solve throws `InvalidOperationException`, the code retries once from zero with a fresh mesh bracket.
 
-Gaussian smoothing replaces each field sample by a weighted average of nearby field samples. The configured σ is in millimetres; the filter expects `sigmaVoxels = sigma / sdf.CellSize`. With the uploaded settings 0.50/0.50 = 1 grid cell. If sigma is zero, the filter returns immediately; the grid is still reconstructed by Marching Cubes later.
+## 6. Extract and validate each candidate
 
-The one-dimensional unnormalized weight at integer displacement k is:
+[FastMarchingCubes](FastMarchingCubes.cs) classifies each cube's eight corners using the strict test ψ < c. The resulting mask indexes the [triangle table](MarchingCubesCases.cs). An edge shared by adjacent cubes has one vertex ID, identified by the starting lattice node and axis. Two rolling XY planes hold values and edge IDs. The extractor can skip portions of a row known to be outside.
 
-**w(k) = exp(−0.5 (k/σvoxels)²)**
+For an ordinary crossing between points a and b with values p₀ and p₁, the fraction is t = (c−p₀)/(p₁−p₀) and the point is a + t(b−a). For values −0.2 and +0.3 mm at c = 0, t = 0.4. The crossing lies 0.2 mm along a 0.5 mm edge. Smaller q can refine the triangles representing the interpolated field. Detail lost to the original sampling or smoothing remains lost.
 
-The radius is `r = ceil(3*sigmaVoxels)`. The code divides each weight by the sum of all weights so the discrete kernel sums to one. With sigmaVoxels = 1, r = 3 and seven weights are approximately 0.0044, 0.0540, 0.2420, 0.3991, 0.2420, 0.0540, 0.0044.
+The implementation preserves the geometry3Sharp crossing rules. When the absolute endpoint-value difference is below 10⁻⁵ it uses the midpoint. For a single endpoint within 10⁻⁵ of c, it weights that endpoint by 0.999999. Otherwise it orders endpoints by ascending scalar value before interpolation. A direction-sensitive crossing, coincident XYZ crossings on distinct edges or a rolling-plane scratch estimate above 64 MiB can trigger the general extractor.
 
-### Step 8 — Apply separable convolution
+### What the extractor labels mean
 
-A three-dimensional isotropic Gaussian can be applied as three one-dimensional convolutions. The implementation loops over axes 0, 1, 2 (x, y, z). For each output sample, it sums the weighted input samples along the selected axis. For example, in the x pass:
+- **Indexed** means the raw indexed mesh passed edge, area and volume checks. The code creates the WPF collections after array validation.
+- **Indexed stable repair** means the raw surface had tiny faces and passed the raw edge checks. The repair path must establish a traversal-independent result when welding is needed. The default policy can reject an order-sensitive choice of representative.
+- **Indexed serial repair** uses the serial geometry3Sharp traversal order on eligible indexed repairs when `sdf_mc_serial_repair=true`. Different ordering can change weld representatives or counts. This option leaves parallel distance-grid construction enabled.
+- **g3 fallback** means the indexed result could not be accepted. The code runs geometry3Sharp Marching Cubes on the original field at the same c, converts the library result and independently calls `Prepare` with shell splitting disabled. Compact vertex IDs need no remapping dictionary. The serial repair setting does not force the library fallback to run serially.
 
-`out[x,y,z] = sum(k=-r..r) kernel[k+r] * in[clamp(x+k),y,z]`
+For isolated tiny faces, `TryIndexedRepair` can restrict the spatial weld search to eligible vertices near grid nodes. `sparse weld candidates 641/143152` means 641 raw vertices were considered in that search. The worked example merged 149 vertices and removed 298 faces, leaving 286,300 − 298 = 286,002 triangles. Failure of the sparse shortcut allows the general repair logic. Traversal-dependent hole capping or failed validation can send the attempt to geometry3Sharp. Every accepted candidate must pass the mesh checks regardless of the route.
 
-Each pass writes a scratch buffer, then `Array.Copy` replaces the input with that pass's result. This avoids updating a sample in place while it is still needed by another sample. `Parallel.For` distributes independent z planes within each axis pass. The boundary treatment clamps out-of-range indices to the nearest valid index (edge replication); the axes execute sequentially. Complexity is roughly 3 × N × (2r+1), instead of N × (2r+1)³ for a direct cubic kernel.
+## 7. Correct volume using the measured mesh
 
-### Step 9 — Check the smoothed field and construct an implicit function
+Let V(c) be the absolute signed volume of a valid extracted mesh. `SolveMesh` accepts a valid candidate immediately when preservation is disabled. Otherwise its target is
 
-The code checks every boundary sample against `maxIso = offset` if volume preservation is enabled, or zero if disabled. A boundary sample less than or equal to that level is rejected because the surface could touch or escape the grid. Smoothed samples are copied back to `sdf.Grid`. `DenseGridTrilinearImplicit` uses the grid, origin and cell size to evaluate the smoothed field at arbitrary positions.
+$$
+\frac{|V(c)-V_{\mathrm{target}}|}{V_{\mathrm{target}}}
+\leq \text{tol}.
+$$
 
-Gaussian smoothing blunts high-frequency geometric variations but also rounds corners and can shrink thin regions or merge nearby surfaces. It does not generally preserve volume. For a sphere with a convex boundary, averaging the distance field can shift the zero level inward. The smoothed field ψ is no longer necessarily a true SDF: |∇ψ| is not guaranteed to equal 1. This is exactly why the correction uses a gradient-weighted derivative rather than just surface area.
+The supplied tolerance 0.001 means 0.1%. A target of 20,000 mm³ permits a 20 mm³ difference. The report shows a signed percentage, so a negative value indicates a smaller result. If the first candidate lies within tolerance, zero mesh correction trials are needed even when the field predictor performed several evaluations.
 
-## 6. From a field to a mesh: Marching Cubes
+### Why the Newton step uses a gradient
 
-**Read:** `Extract`, lines 331–389; `Reconstruct`, lines 86–98.
+A small normal displacement ds changes ψ by approximately |∇ψ| ds. Moving a patch of area dA by ds changes volume by approximately dA ds. Integrating over a regular level surface gives the coarea derivative. The solver approximates it by centroid quadrature on the current best mesh.
 
-### Step 10 — Interpret an isovalue
+$$
+\frac{dV}{dc}=\int_{\psi=c}\frac{dA}{|\nabla\psi|}
+\approx \sum_f \frac{A_f}{|\nabla\psi(m_f)|},
+\qquad
+c_{\mathrm{next}}=c+\frac{V_{\mathrm{target}}-V(c)}{V'(c)}.
+$$
 
-An isosurface is the set of points where ψ(x) = c. Material is represented by ψ(x) ≤ c. The first extraction always uses c = 0. Positive c includes more of the field and generally expands the enclosed region; negative c contracts it. These statements apply to the continuous sublevel sets; discrete extraction and repair can introduce deviations.
+For face vertices a, b, e, the area is half the length of (b−a) × (e−a), and the centroid m is (a+b+e)/3. V′ has units mm². A true signed distance has unit gradient magnitude at regular points, making the integral equal to surface area. Smoothing changes the gradient. A weak gradient implies larger motion for the same level change.
 
-If ψ is exactly a signed distance, moving from c = 0 to c = +0.2 mm is a local outward offset of 0.2 mm wherever the distance field is regular. After Gaussian filtering, the local normal motion is approximately Δc / |∇ψ|, so an isovalue bound is not a bound on actual geometric displacement.
+[TrilinearField.TrySample](TrilinearField.cs) finds the centroid's grid cell and fractions u, v, w. For the X derivative take the differences p₁₀₀−p₀₀₀, p₁₁₀−p₀₁₀, p₁₀₁−p₀₀₁ and p₁₁₁−p₀₁₁. Interpolate the first and second pairs along v, then their results along w. Divide by h. The other two components follow by exchanging axes. This computes the analytic gradient inside the cell without storing three more grids.
 
-### Step 11 — Interpolate and extract the surface
+A nonfinite area or gradient, an unavailable sample or a gradient magnitude below 10⁻⁶ invalidates the derivative estimate. The solver also requires a positive finite total. It caches the derivative until a better valid mesh replaces the current best.
 
-The implicit function interpolates within each SDF cell using its eight corner samples. Let u, v, w be fractional coordinates from 0 to 1 along the three axes. The trilinear field is the sum of the eight corner values multiplied by the appropriate products of u or (1−u), v or (1−v), w or (1−w). This lets Marching Cubes sample between grid nodes.
+**Worked Newton step.** Suppose the target is 20,000 mm³, V(0) is 19,600 mm³ and V′ is 3,200 mm². The proposal is +400/3,200 = +0.125 mm. If the new mesh measures 19,990 mm³, its absolute relative error is 0.05%, within the 0.1% limit. A measured 20,090 mm³ would narrow the high side of the bracket and require another trial.
 
-`new MarchingCubes { Implicit=field, Bounds=field.Bounds(), CubeSize=cube, IsoValue=iso }` constructs the extractor and `Generate()` runs it. Conceptually the method classifies eight cube corners by which side of c they lie on and places triangle vertices along crossed edges. For edge endpoints x0 and x1 with values p0 and p1, the linear crossing fraction is t = (c−p0)/(p1−p0), giving x = x0 + t(x1−x0). As an illustration, values −0.2 and +0.3 with c = 0 imply t = 0.4, or 0.2 mm along a 0.5 mm edge. The exact library root-finding/triangulation details are not included in the archive.
+### Bounds, fallbacks and stopping
 
-`cube` and `h` are different settings. A smaller cube size can produce a finer triangulation of the same interpolated field, but cannot restore detail already lost in coarse SDF sampling or smoothing. Smaller cube size also usually increases extraction and validation costs.
+For an initial extraction at c₀ outside tolerance, a zero permitted offset stops the solve. Otherwise only one endpoint has a measured mesh volume initially.
 
-### Step 12 — Convert and validate the output
+| Initial result | Lower bound | Upper bound | Known volume |
+|---|---|---|---|
+| Too small | c₀ | +d | V(c₀) at the lower bound |
+| Too large | −d | c₀ | V(c₀) at the upper bound |
 
-Marching Cubes produces a library mesh, whose vertex IDs may not be dense. `Extract` creates a dictionary mapping each g3 vertex ID to the next WPF collection index and then remaps each triangle. It wraps the collections in `Mesh`, calls `Prepare(..., allowSplit: false)` and returns the validated candidate plus its signed volume. Every extraction—including every correction trial—runs this sequence. The method times Marching Cubes, mesh conversion and preparation separately even if an exception occurs.
+1. After a rejected candidate, try an interior midpoint between that level and the best valid level. Rejected candidates provide no sign information.
+2. Otherwise consider Newton within the interval. Allow up to three unbracketed Newton trials. With a bracket, limit the number of trials before bisection. Reject steps outside the guarded interior or too close to the current level. The numerical guard is max(10⁻¹², interval width × 10⁻⁸).
+3. Without a suitable step, measure the missing endpoint. When both endpoint volumes are known, use safe interpolation or bisection. A repeated level triggers a search for the widest untested interval.
+4. Extract again from the same field. If extraction throws `InvalidOperationException`, the rejected candidate consumes one trial. Only a valid mesh can update the bracket. Replace the current best only on an improvement in absolute volume error.
+5. Stop on tolerance. A measured extreme on the wrong side of the target, stalled interval or exhausted budget fails the solve. Each solve allows one initial extraction plus up to `sdf_max_iterations` correction trials. A permitted HYBRID restart has its own budget.
 
-The first valid candidate is `best`, its volume is `bestVolume`, and its level is `iso = 0`. If preservation is disabled or the relative error is already within tolerance, no correction loop is required. If the first extraction fails, the script stops for that structure rather than searching alternate levels.
+A failed solve cannot silently export its closest out-of-tolerance mesh. A successful indexed result with unique coordinates retains its validated signed volume. The general library result receives a fresh volume check. After an input shell split, that general path also validates a temporary exact-coordinate weld to test what could reconnect in STL. The solver checks the final tolerance when enabled and reverses triangle winding if the aggregate signed volume is negative.
 
-## 7. Volume correction: Newton's method
+## 8. Serialize the accepted mesh
 
-**Read:** `Reconstruct`, lines 99–155; `EstimateVolumeDerivative`, lines 279–328.
+[SdfStlExport](SdfStlExport.cs) works on an export copy. `ASCII` writes the original full mesh with [STL_Exporter](STL_Exporter.cs). `BINARY` first attempts a full-resolution representation. A positive `sdf_stl_max_error_mm` additionally requests reduction. The value zero disables removal of faces and still permits checked single-precision rounding.
 
-### Step 13 — Define the objective
+### Float coordinates and error limits
 
-The code seeks an isovalue c such that `V(c) = target`. Equivalently, solve F(c) = V(c) − Vtarget = 0. The accepted relative error is:
+[StlQuantization.TryRound](StlQuantization.cs) converts each used vertex once. It guards against merged positions, nonfinite values, shifts greater than 0.0001 mm, collapsed faces and changes in face-normal direction. It requires a positive normal dot product with cosine at least 0.998. If at most 128 faces need attention, it can try moving one rounded coordinate by one representable float step on one axis. Every affected incident face must pass. The report's adjustment count concerns rounding, separate from the earlier triangle cleanup.
 
-**e = |V(c) − Vtarget| / Vtarget ≤ tol**
+For unchanged connectivity, use matching barycentric weights on the original and rounded triangles. Their displacement is a weighted sum of the three vertex displacements. The maximum vertex shift therefore bounds the surface displacement in both directions. This bound refers to the **accepted SDF mesh before export**. It excludes the earlier effects of input repair, smoothing and reconstruction.
 
-The supplied tolerance 0.001 means 0.1%. For a target of 20,000 mm³, the permitted absolute error is 20 mm³ (0.020 cm³). A valid candidate meeting this criterion is sufficient; exact equality is not required.
+### Optional patch reduction
 
-Newton's method linearizes F around the current best c. Since F′(c) = V′(c), the proposed update is:
+[SdfStlExport.PrepareBinary](SdfStlExport.cs) subtracts rounding from the available budget. [StlReduction.Reduce](StlReduction.cs) attempts two passes with the remainder. Within a pass it chooses independent centre vertices with 4–12 neighbours. The old and new triangle fans must cover the same projected polygon. Both lie inside the height range of their shared patch, so the height range bounds their separation along the projection direction. The largest accepted range in each pass contributes to the total bound through the triangle inequality.
 
-**cnext = c + (Vtarget − V(c)) / V′(c)**
+Surviving vertices keep their coordinates. It checks projection orientation, nearby folds, sliver quality and the length of new diagonals, limited to 3q. A final array check verifies face areas, edge incidence, winding and volume. These local checks cannot exclude every nonlocal self-intersection or bound the change in thickness along a grazing ray.
 
-If the current shape is too small, the numerator is positive and the next c increases. If too large, it decreases. The derivative must be finite and strictly positive; otherwise Newton is not used.
+### Fallback and file handling
 
-### Step 14 — Understand the gradient weighting
+Both binary candidates must have positive volume and remain within the configured relative tolerance of the reconstructed mesh. When volume preservation is active, they must also satisfy the original prepared target. If reduction fails, the full binary is retained. If the full binary fails, including when rounding alone exceeds a positive budget, the original ASCII mesh is used. File errors propagate to the caller.
 
-For a point on ψ(x) = c, a small normal displacement ds causes a field change approximately equal to |∇ψ| ds. Therefore ds ≈ dc / |∇ψ|. Moving a small surface patch of area dA by ds changes volume by approximately dA × ds. Integrating over the surface gives the coarea derivative:
+The binary writer recomputes normals from the coordinates it serializes. It writes an 80-byte header, a little-endian four-byte face count and 50 bytes per triangle. Each record contains twelve floats and a zero two-byte attribute field. A 286,002-face file occupies 14,300,184 bytes. STL does not enforce units or carry the ESAPI coordinate frame as structured metadata.
 
-**dV/dc = ∫surface (1 / |∇ψ|) dA**
+The path uses a dated directory under `export_path`, the structure ID and the final up-to-three patient-ID characters. Treat names and files accordingly. SDF writes to a temporary file in the destination directory, closes it, then moves or replaces the final path. A repeated same-day run can overwrite an earlier result. The SDF report appears after the successful file operation.
 
-For a perfect SDF, |∇φ| ≈ 1 and dV/dc is approximately surface area. The filtered field is not necessarily distance-preserving, so the gradient correction matters. Where the gradient is weak, the same change in c moves the level surface farther. Where it is strong, the motion is smaller. V′ has units mm² because volume is mm³ and c is mm.
+## 9. Interpret diagnostics without double counting
 
-`EstimateVolumeDerivative` approximates this integral using centroid quadrature over the current best validated triangles. For each triangle, compute its area `0.5*|cross(b-a,c-a)|`, centroid `(a+b+c)/3`, and the gradient magnitude at that centroid. Add `area/magnitude` to the derivative. If any area or gradient is nonfinite, or a gradient is less than 1e-6, return NaN to force a safer fallback. This is an approximation based on the implicit field and the discrete triangulation, not a finite difference of two independently extracted meshes.
+The worked example comes from one Release x64 Eclipse run on four logical processors. These numbers describe one dummy structure. The headless export medians in [the benchmark report](SDF_PHASE8.md) are a separate measurement.
 
-### Step 15 — Calculate the gradient from the existing grid
+| Additive stage | Displayed time | Includes |
+|---|---:|---|
+| Input preparation | 0.01 s | Validation, repair and conversion to DMesh3 |
+| SDF grid | 0.28 s | Setup and parallel slice wall time |
+| Grid checks + Gaussian | 0.07 s | Sample validation, filtering and extraction bounds |
+| Field + extraction + correction | 0.16 s | Predictor, every solve attempt and any restart |
+| Final checks | 0.00 s | Final acceptance and orientation, rounded to two decimals |
+| Export | 0.293 s | 0.042 s preparation and 0.251 s writing, closing and publishing the file |
 
-`GradientMagnitude` converts the centroid's physical coordinate into grid coordinates `(point-origin)/h`. It checks bounds and that each grid dimension has at least two nodes. It takes the floor to find the cell (clamped to the last valid cell), computes u, v, w, then retrieves eight corner values p000 through p111 from the flat buffer.
+The first five displayed stages total about 0.52 s. Adding the export gives **about 0.81 s of instrumented work**. The rounded timers exclude parts of the script such as reading the ESAPI object, creating the directory and displaying the dialog. A displayed 0.00 s can mean a short, nonzero interval.
 
-For the x partial derivative, form the four x-direction differences: p100−p000, p110−p010, p101−p001 and p111−p011. Interpolate the first pair and second pair along v, then interpolate those results along w. Divide by h. The y and z partial derivatives follow the same pattern using the other axes. `Lerp(a,b,t) = a+(b−a)t`.
+- **Grid concurrency.** Setup took 0.023 s and the slices took 0.257 s of wall time. The 1.027 s summed over slices overlaps in time. Dividing summed slice time by wall time gives approximately four concurrently active slices. This metric includes descheduling.
+- **Prediction and solve.** The 0.028 s predictor and 0.127 s mesh solve are already inside the 0.16 s stage. The field estimate of 64,754.2816 mm³ at c = 0.0087669869 mm seeded one successful mesh extraction. The resulting 64.7270 cm³ mesh differed by −0.0421% from the 64.7542 cm³ prepared target.
+- **Mesh detail.** The roughly 58 ms of Marching Cubes, 5 ms of conversion and 64 ms of preparation explain the initial extraction. The correction trace can include a failed seeded solve. Its extraction count spans all attempts. The Newton, fallback, rejected and gradient diagnostics marked successful solve only describe that final solve.
+- **File detail.** The first lines describe the actual file. The later SDF section describes the pre-export result. Reduced files can have different face counts and volumes. The rounding and total error bounds concern only conversion and optional reduction.
 
-Finally `GradientMagnitude` returns sqrt(gx²+gy²+gz²). This differentiates the same trilinear field used for reconstruction (within each cell), avoiding a separate gradient volume or extra distance-field calculations. The code caches the estimated derivative while the best candidate is unchanged and invalidates it when a better candidate replaces it.
+## 10. Configuration and regression checks
 
-### Worked Newton example (illustrative)
-
-Suppose the target is 20,000 mm³, the zero-level mesh is 19,600 mm³, and the centroid integral estimates V′ = 3,200 mm². Newton proposes c = 0 + 400/3200 = +0.125 mm. If the extracted and validated candidate measures 19,990 mm³, its relative error is 10/20,000 = 0.0005 = 0.05%; this satisfies the 0.1% tolerance. If it instead measures 20,090 mm³, the tolerance is not met and the valid high-side measurement narrows the search bracket.
-
-## 8. Safeguarded search and failure behavior
-
-**Read:** `Reconstruct`, lines 99–254.
-
-### Step 16 — Initialize bounds, not necessarily a bracket
-
-If volume preservation is requested and the initial error exceeds tolerance, zero allowed offset causes an exception. Otherwise initialize `[lo, hi]` depending on the initial error:
-
-| Initial volume | lo | hi | Measured endpoint |
-|---|---:|---:|---|
-| Too small | 0 | +offset | vlo = bestVolume |
-| Too large | −offset | 0 | vhi = bestVolume |
-
-The other endpoint's volume is NaN. Thus the search interval is allowed but not yet a measured bracket. `bracketed = Finite(vlo) && Finite(vhi)`. Delaying extraction of the extreme saves a full reconstruction if Newton succeeds quickly. `attempted` initially holds 0; `guard = max(1e-12, span*1e-8)` prevents near-repeat or boundary-stagnating trials.
-
-### Step 17 — Select the next trial
-
-At each iteration, in order:
-
-1. If the last extraction failed, propose the midpoint between the best valid isovalue and the failed trial, only if it is strictly within the allowed interval and sufficiently distinct.
-2. Otherwise consider Newton, if `iso` lies in the interval and fewer than three unbracketed Newton trials have occurred, or (when bracketed) fewer than two trials since the last bisection have occurred. Compute/reuse the derivative and accept the Newton proposal only strictly inside the guarded bounds and away from the current iso.
-3. If no method was selected and the interval is unbracketed, evaluate the missing endpoint. If bracketed, propose the midpoint (bisection). When the trial counter permits and vhi > vlo, use bracket interpolation: `lo + span*(target-vlo)/(vhi-vlo)` if it lies safely inside the interval.
-4. If the proposal was already attempted within the guard, bisect the widest untested subinterval (using attempted values inside the interval plus the upper boundary). If that interval is too small, stop. Rejected values are not assigned volume signs.
-
-The counters increment for Newton or fallback proposals; a true bisection resets `sinceBisection`. The policy encourages periodic bisection of measured brackets; it is not a proof of convergence for invalid topology or nonmonotone discrete volume measurements.
-
-### Step 18 — Extract, validate and update
-
-Call `Extract` on the unchanged smoothed field at the trial level. Catch `InvalidOperationException` from an invalid extraction; record the rejected level and error, and continue without modifying measured bracket signs. Other exception types propagate. The loop still consumes an iteration for a rejection.
-
-For a valid candidate, calculate the absolute signed volume. Update `best`, `bestVolume` and `iso` only if the absolute volume error improves. Invalidate the cached derivative on improvement. If the best error meets tolerance, exit successfully. Otherwise update the lower bound for a too-small trial and upper bound for a too-large trial. If a measured allowed extreme still has the wrong sign, throw an exception because the target is not bracketed by the permitted offset.
-
-Repeat for at most `sdf_max_iterations` loop iterations (20 in the uploaded XML), plus the initial extraction. If the interval becomes invalid, the trials stagnate, or the budget is exhausted without meeting tolerance, throw an exception with the best relative error and extraction trace. The algorithm does not silently export its best failed candidate.
-
-### Step 19 — Final checks and export
-
-If the input underwent touching-shell splitting, the code welds a temporary copy of the best output with zero tolerance and validates it. This is because STL stores coordinates rather than shared vertex IDs; identical-position seams could reconnect during import. It does not export that welded test copy. It then runs `CheckedVolume(best)` again and reverses all triangle windings if the signed aggregate volume is negative. The report includes target/output volume, signed percentage change, isovalue, repair counts, grid dimensions, timings, Newton/fallback/rejected counts and trial traces.
-
-`Script.cs` shows the report and passes the resulting mesh to `STL_Exporter`, which writes an ASCII STL with triangle coordinates and normalized cross-product facet normals. The export directory is the existing configured base plus a date folder; filenames contain structure ID and the last up-to-three patient-ID characters. STL carries no explicit unit metadata. The existing naming may overwrite a same-day file and is not a complete anonymization scheme.
-
-## 9. Refactored code structure
-
-The requested refactor moves only the two vertex-smoothing algorithms and adjacency construction out of `Mesh.cs`. `SDF_Reconstruction.cs`, `GaussianFilter.cs`, `Script.cs`, `param_config.cs` and `STL_Exporter.cs` are byte-for-byte unchanged. The original `IMesh` interface and calling convention are retained deliberately to avoid breaking other code.
-
-| File | Responsibility |
-|---|---|
-| `Mesh.cs` | Copy/hold geometry; delegate smoothing calls |
-| `MeshAdjacency.cs` | Build one-ring neighbor sets once per smoothing call |
-| `LaplacianSmoother.cs` | Iteratively update vertex positions |
-| `ConstrainedTaubinSmoother.cs` | Two-pass smoothing and cumulative displacement cap |
-| `SDF_Reconstruction.cs` | Grid creation, extraction, repair, volume correction |
-| `GaussianFilter.cs` | Separable parallel scalar-field Gaussian filter |
-| `param_config.cs` / `.xml` | Load and document configuration |
-| `Script.cs` | ESAPI orchestration and smoothing-mode dispatch |
-| `STL_Exporter.cs` | Serialize triangles to ASCII STL |
-
-### Laplacian smoothing
-
-For each vertex pi with neighbors N(i), compute their arithmetic mean m. Update pi to pi + λ(m−pi). All output points are computed from the old positions, then copied back together, so ordering does not change the iteration result. Isolated vertices stay fixed. `MeshAdjacency.Build` uses `HashSet<int>` to avoid counting repeated neighbors. This maintains the original triangle indices; repeated passes can shrink the mesh. The XML sets 100 iterations and λ = 0.30, which are not used by SDF.
-
-### Constrained Taubin smoothing
-
-Save original positions. Apply one Laplacian displacement pass with positive λ, then another with negative μ, using the contracted positions as the second pass's input. The expansion pass counteracts some shrinkage. At the end of each pair, compute d = pcurrent − poriginal. If |d| exceeds Dmax, project back to the sphere centered on the original point: `p = poriginal + d*(Dmax/|d|)`. This is a cumulative cap, not a per-step cap, and does not constrain intermediate positions within the two passes. It does not guarantee exact global volume, valid topology or preserved thickness.
-
-`LaplacianSmoother.Smooth(mesh, ...)` updates the supplied positions in place. `ConstrainedTaubinSmoother.Smooth(mesh, ...)` computes and returns a new `Point3DCollection`; the `Mesh` compatibility method assigns it to `Positions`, as before. Keeping these two behaviors intentionally preserves existing semantics. The old `IMesh` methods now delegate. A future breaking redesign could make `IMesh` data-only and expose a common smoother strategy interface, but that is outside this refactor.
-
-```csharp
-IMesh mesh = new Mesh(structure);
-mesh.LaplacianSmooth(100, 0.30);
-// OR, on a fresh mesh:
-mesh.Constrained_Taubin_Smooth(100, 0.30, -0.31, 0.30);
-```
-
-The project uses explicit `<Compile Include=...>` entries, so all three new `.cs` files have been added to the `.csproj`. The original arithmetic, iteration counts, default arguments on `IMesh`, and triangle index behavior are retained. No numerical performance or clinical improvement is claimed by this structural refactor.
-
-## 10. Configuration and performance troubleshooting
-
-The annotated XML is the authoritative example of the current settings. All values from the original were retained. Settings below are for experimental testing, not a clinical prescription.
-
-| Setting (XML element) | Supplied value | Meaning |
+| XML setting | Supplied value | Implementation detail |
 |---|---|---|
-| `smoothing_method` | SDF | Selects the code path |
-| `sdf_voxel_spacing` | 0.50 mm | Grid sampling interval |
-| `sdf_cube_size` | 0.50 mm | Extraction cell size |
-| `sdf_gaussian_sigma` | 0.50 mm | Gaussian standard deviation |
-| `sdf_preserve_volume` | true | Enable isovalue search |
-| `sdf_volume_tolerance` | 0.001 | 0.1% relative global error |
-| `sdf_max_iso_offset` | 0.50 mm | Absolute level-search bound |
-| `sdf_max_iterations` | 20 | Correction trial budget |
-| `sdf_max_grid_samples` | 30,000,000 | Grid-size guard |
-| `mesh_auto_repair` | true | Enable fallback repairs |
-| `mesh_weld_tolerance` | 0.001 mm | Weld proximity tolerance |
-| `mesh_fill_holes` | true | Allow bounded planar caps |
-| `mesh_max_hole_edges` | 10 | Loop size limit |
-| `mesh_max_hole_diameter` | 0.5 mm | Loop diameter limit |
+| `sdf_voxel_spacing`, `sdf_cube_size`, `sdf_gaussian_sigma` | 0.50 mm each | Sample spacing, extraction cell and physical filter width are independent |
+| `sdf_preserve_volume`, `sdf_volume_tolerance` | true, 0.001 | Global relative tolerance of 0.1% |
+| `sdf_max_iso_offset`, `sdf_max_iterations` | 0.50 mm, 20 | Absolute level bound and mesh correction budget per solve |
+| `sdf_volume_solver` | HYBRID | Missing setting uses MESH |
+| `sdf_field_epsilon_voxels`, `sdf_field_subsamples`, `sdf_field_max_iterations` | 1.0, 1, 12 | Allowed ranges are 0.1–2, 1–3 and 1–100 |
+| `sdf_max_grid_samples` | 30,000,000 | Also caps stored predictor samples |
+| `mesh_auto_repair`, `mesh_fill_holes` | true, true | Govern the optional SDF repairs |
+| `mesh_max_hole_edges`, `mesh_max_hole_diameter` | 10, 0.5 mm | Both limits apply |
+| `mesh_weld_tolerance` | 0.001 mm | Omission uses 0.0001 mm. Allowed range is 0–0.01 mm |
+| `sdf_mc_serial_repair` | false | The worked serial-repair run used true |
+| `sdf_stl_format`, `sdf_stl_max_error_mm` | BINARY, 0 | Missing format uses ASCII. Reduction budget range is 0–0.5 mm |
 
-### Interpret the timing report
+For a numerical change, preserve an input mesh and its exact configuration. Start with a closed analytic test such as a 10 mm cube of volume 1,000 mm³. Set σ = 0 and disable volume preservation to isolate sampling and extraction. Restore filtering at fixed h and q, then enable correction. Test thin plates, narrow gaps, touching shells, rotations, sub-grid translations and deliberately invalid meshes. Record rejection paths as well as successful outputs.
 
-Input preparation includes input validation, optional repairs and conversion to DMesh3. SDF grid time covers `Compute()`. Grid copy + Gaussian time includes both copies, filtering and boundary checking. Extraction + correction time includes all Marching Cubes extractions, conversions, preparations and gradient integration. Final checks are timed separately. `Initial extraction` is the first `Extract(0)`; `Volume correction` is the remainder of the extraction/correction interval, with gradient time included rather than additive. Individual breakdowns identify the actual cost of MC generation, conversion and preparation for every c, including failures.
+Use [run_sdf_benchmark.py](tests/run_sdf_benchmark.py) to exercise the regression suite and compare raw and filtered grids, ordered positions, indices and legacy ASCII bytes. Use [run_sdf_export.py](tests/run_sdf_export.py) to time one fixed reconstruction under each writer. [measure_export.py](tests/measure_export.py) independently reads binary files and compares them to the double-precision surface. The optional intersection scan examines triangles without shared vertices and checks nearly folded shared edges. Overlaps involving one shared vertex can escape detection. Surface samples and normal chords do not exhaust all local errors.
 
-If preparation dominates, inspect how many triangles each candidate contains and whether direct validation succeeds or falls through to repair. The current code already combines edge validation with volume calculation, uses mixed hashes, and avoids a second cleaning pass for valid indexed meshes. Repeated failed candidates can be far more expensive than one valid extraction. Avoid blindly increasing weld tolerance or disabling validation. If Marching Cubes dominates, investigate cube size; if SDF grid or filtering dominates, investigate h and sigma. A coarser grid or extraction changes geometry, so benchmark against a fine reference and independently verify shape errors. Changing volume tolerance or iteration limits changes the acceptance criterion; do not treat it as a free performance optimization.
-
-| Symptom | What to inspect |
-|---|---|
-| No interior SDF samples | Input validity, grid spacing, thin regions |
-| Grid exceeds sample limit | Mesh bounds, h, cube, sigma and offset padding |
-| SDF boundary not outside | Grid extent and filter/offset support |
-| Nonmanifold edge | Incident-face counts; whether shell-split prerequisites hold |
-| Volume target not bracketed | Initial error, offset bound, smoothing strength, discrete volume response |
-| Correction did not converge | Trial trace, rejected levels, derivative behavior, iteration budget |
-| Degenerate triangle | Input/output preparation diagnostics and mesh quality |
-
-## 11. Non-clinical verification and build notes
-
-### A controlled test sequence
-
-1. Start with an independently generated closed, consistently wound synthetic cube or sphere. For a 10 mm cube the analytic volume is 1000 mm³ (1 cm³). Confirm the baseline mesh volume using an independent tool. Test NONE, Laplacian and Taubin on separate copies and confirm the original indices are unchanged. For Taubin, compare each vertex to its original index and verify the final displacement cap.
-2. Set SDF sigma = 0 and preserve_volume = false to isolate grid/interpolation/Marching Cubes errors. Compare volume, surface distance and topology to the baseline. Use a fresh export destination for each run.
-3. Enable sigma at fixed grid and cube size with preservation disabled; quantify what filtering changes. Next enable correction without changing other settings and inspect whether error decreases while local deviations remain acceptable.
-4. Repeat with several grid and cube sizes, rotations and sub-grid translations. Include thin plates, curved surfaces, corners, disconnected shells, narrow gaps and known invalid meshes. Exercise repair-enabled and disabled paths, and deliberate failures (e.g. a too-small grid limit). Use the report to compare runtime and trial counts.
-5. For regression of the refactor, build the original and new projects with identical references and parameters; compare per-vertex output and indices for the two direct smoothing modes, and compare SDF outputs for the same valid synthetic inputs. Verify STL import into an independent checker and slicer. Inspect closedness, vertex manifoldness, self-intersections, surface distances, local thickness, component count, coordinate conventions, printability and physical/dosimetric suitability as relevant.
-
-**Important limitation:** The SDF code does not prove absence of self-intersections, preserve patient-facing contact geometry, maintain bolus thickness, or validate dose. A 0.1% global volume match can hide substantial compensating local errors. This project is experimental and requires independent non-clinical commissioning and appropriate site review before clinical deployment. NONE, LAPLACIAN and TAUBIN do not pass through SDF's validation/repair workflow.
-
-### Build and deploy
-
-The project targets .NET Framework 4.8 and uses WPF types, ESAPI and geometry3Sharp 1.0.324. Restore the NuGet dependency using the existing `packages.config`, check the actual ESAPI DLL hint paths, and build x64 using the local Windows Visual Studio environment. The project explicitly includes the XML as Content but does not currently set `CopyToOutputDirectory`; copy the XML beside the executing DLL manually or configure Copy if newer in Visual Studio. Ensure the required dependency is available according to site ESAPI loading rules. Verify the base export path exists. Do not overwrite the original deployment before testing.
-
-The supplied archive does not include the Varian DLLs, WPF runtime or NuGet binary. The refactored archive was statically checked for unchanged SDF-related files, equivalent XML values, and existence of all compile items. A Windows compilation, execution in Eclipse, numerical regression, and clinical validation were not performed here.
-
-### Where to extend the code next
-
-The natural boundaries for further refactoring are mesh preparation/validation, implicit grid generation, extraction, and the safeguarded volume solver. Keep the numerical behavior fixed while moving one responsibility at a time. First establish synthetic regression cases and a timing baseline; only then change the solver or validation algorithms. In particular, an optimization that skips candidate validation could change the accepted topology and the meaning of the volume search, so it should not be introduced as a routine performance shortcut.
+The [Phase 8 verification commands](SDF_PHASE8.md#reproduce) cover both benchmark paths. Compare results within the same runtime and repair policy. Keep the original and candidate output directories separate. The test-only WPF substitutes and ESAPI stubs cannot exercise the installed host, filesystem permissions or downstream importer.

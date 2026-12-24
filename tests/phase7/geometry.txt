@@ -1,0 +1,97 @@
+core-schedule.csv  12 pairs, both streams identical to the fixed reference in original triangle order.
+core-simd.csv  12 pairs, both streams identical to the fixed reference in original triangle order.
+core-mc.csv  12 pairs, both streams identical to the fixed reference in original triangle order.
+core-all-scalar.csv  12 pairs, both streams identical to the fixed reference in original triangle order.
+core-all-simd.csv  12 pairs, both streams identical to the fixed reference in original triangle order.
+mono-schedule.csv  8 pairs, both streams identical to the fixed reference in original triangle order.
+mono-mc.csv  8 pairs, both streams identical to the fixed reference in original triangle order.
+mono-all-scalar.csv  12 pairs, both streams identical to the fixed reference in original triangle order.
+core-caps.csv  8 rounds of 4 builds, every ordered XYZ stream matched the fixed reference hash.
+mono-caps.csv  8 rounds of 4 builds, every ordered XYZ stream matched the fixed reference hash.
+core-two-lane-trial.csv  8 pairs, both ordered XYZ streams matched the fixed reference hash.
+
+Reference SHA-256, little-endian XYZ doubles in triangle order
+3cf0a28757595c7f609231c0f7b965fb33455395a8672b9f263685d5f375cc44
+
+[verify-box]
+box round 0 byte-identical 317x45x275 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,922,875 raw and 3,922,875 filtered samples, 143,618 vertices, 861,696 ordered triangle indices
+box round 1 byte-identical 317x45x275 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,922,875 raw and 3,922,875 filtered samples, 143,618 vertices, 861,696 ordered triangle indices
+
+[verify-core-all-scalar]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,813,873 ASCII STL bytes
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,813,873 ASCII STL bytes
+local_stl round 2 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,813,873 ASCII STL bytes
+
+[verify-core-all-simd]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,813,873 ASCII STL bytes
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,813,873 ASCII STL bytes
+local_stl round 2 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,813,873 ASCII STL bytes
+
+[verify-core-cap2]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-core-cap3]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-core-cap4]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-core-mc]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-core-schedule]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-core-simd]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-fine]
+reference round 0 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,552 vertices, 9,300 ordered triangle indices
+dense4 round 0 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 24,376 vertices, 146,244 ordered triangle indices
+large8 round 0 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 97,576 vertices, 585,444 ordered triangle indices
+reference round 1 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,552 vertices, 9,300 ordered triangle indices
+dense4 round 1 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 24,376 vertices, 146,244 ordered triangle indices
+large8 round 1 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 97,576 vertices, 585,444 ordered triangle indices
+
+[verify-medium]
+medium round 0 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,004 vertices, 858,012 ordered triangle indices
+medium round 1 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,004 vertices, 858,012 ordered triangle indices
+
+[verify-mono-all-scalar]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,437,752 ASCII STL bytes
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,437,752 ASCII STL bytes
+local_stl round 2 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices, 81,437,752 ASCII STL bytes
+
+[verify-mono-mc]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-mono-schedule]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-narrow]
+local_stl round 0 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+local_stl round 1 byte-identical 370x140x259 origin (-38.83332824707031, -133.66665649414062, -69.114501953125) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 143,003 vertices, 858,006 ordered triangle indices
+
+[verify-near]
+near_node round 0 byte-identical 370x140x259 origin (-92.30000305175781, -34.800025939941406, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 142,988 vertices, 857,916 ordered triangle indices
+near_node round 1 byte-identical 370x140x259 origin (-92.30000305175781, -34.800025939941406, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 142,988 vertices, 857,916 ordered triangle indices
+
+[verify-standard]
+reference round 0 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,050 vertices, 6,288 ordered triangle indices
+dense4 round 0 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 16,162 vertices, 96,960 ordered triangle indices
+large8 round 0 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 63,594 vertices, 381,552 ordered triangle indices
+reference round 1 byte-identical 55x49x49 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 132,055 raw and 132,055 filtered samples, 1,050 vertices, 6,288 ordered triangle indices
+dense4 round 1 byte-identical 109x85x85 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 787,525 raw and 787,525 filtered samples, 16,162 vertices, 96,960 ordered triangle indices
+large8 round 1 byte-identical 181x133x133 origin (-9.0, -9.0, -9.0) spacing 0.5 mm, 3,201,709 raw and 3,201,709 filtered samples, 63,594 vertices, 381,552 ordered triangle indices
+
+[verify-tilted]
+tilted round 0 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 152,253 vertices, 913,506 ordered triangle indices
+tilted round 1 byte-identical 370x140x259 origin (-92.30000305175781, -34.79999923706055, -64.55000305175781) spacing 0.5 mm, 13,416,200 raw and 13,416,200 filtered samples, 152,253 vertices, 913,506 ordered triangle indices

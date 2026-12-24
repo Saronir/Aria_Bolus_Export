@@ -58,12 +58,17 @@ namespace ABE
         public double Sdf_Gaussian_Sigma { get; private set; }
         public bool Sdf_Preserve_Volume { get; private set; }
         public double Sdf_Volume_Tolerance { get; private set; }
+        public string Sdf_Stl_Format { get; private set; }
+        public double Sdf_Stl_Max_Error { get; private set; }
         public double Sdf_Max_Iso_Offset { get; private set; }
         public int Sdf_Max_Iterations { get; private set; }
         public string Sdf_Volume_Solver { get; private set; }
         public double Sdf_Field_Epsilon_Voxels { get; private set; }
         public int Sdf_Field_Subsamples { get; private set; }
         public int Sdf_Field_Max_Iterations { get; private set; }
+        // Optional extraction policy. Other IParam_config implementations
+        // retain the order-independent default without an interface change.
+        public bool Sdf_Mc_Serial_Repair { get; private set; }
         public bool Mesh_Auto_Repair { get; private set; }
         public double Mesh_Weld_Tolerance { get; private set; }
         public bool Mesh_Fill_Holes { get; private set; }
@@ -110,6 +115,13 @@ namespace ABE
             Sdf_Gaussian_Sigma = double.Parse(Get(root, "sdf_gaussian_sigma", "0.50"), CultureInfo.InvariantCulture);
             Sdf_Preserve_Volume = bool.Parse(Get(root, "sdf_preserve_volume", "true"));
             Sdf_Volume_Tolerance = double.Parse(Get(root, "sdf_volume_tolerance", "0.001"), CultureInfo.InvariantCulture);
+            // Old deployments without the format setting retain their ASCII output.
+            Sdf_Stl_Format = Get(root, "sdf_stl_format", "ASCII").ToUpperInvariant();
+            Sdf_Stl_Max_Error = double.Parse(Get(root, "sdf_stl_max_error_mm", "0"), CultureInfo.InvariantCulture);
+            if (Sdf_Stl_Format != "ASCII" && Sdf_Stl_Format != "BINARY")
+                throw new InvalidDataException("sdf_stl_format must be ASCII or BINARY.");
+            if (!(Sdf_Stl_Max_Error >= 0 && Sdf_Stl_Max_Error <= 0.5))
+                throw new InvalidDataException("sdf_stl_max_error_mm must be between 0 and 0.5.");
             Sdf_Max_Iso_Offset = double.Parse(Get(root, "sdf_max_iso_offset", "0.50"), CultureInfo.InvariantCulture);
             Sdf_Max_Iterations = int.Parse(Get(root, "sdf_max_iterations", "20"), CultureInfo.InvariantCulture);
             // Legacy configurations retain the original solver unless explicitly enabled.
@@ -123,6 +135,7 @@ namespace ABE
                 Sdf_Field_Max_Iterations < 1 || Sdf_Field_Max_Iterations > 100)
                 throw new InvalidDataException("Invalid SDF field volume solver settings.");
             Sdf_Max_Grid_Samples = int.Parse(Get(root, "sdf_max_grid_samples", "30000000"), CultureInfo.InvariantCulture);
+            Sdf_Mc_Serial_Repair = bool.Parse(Get(root, "sdf_mc_serial_repair", "false"));
             Mesh_Auto_Repair = bool.Parse(Get(root, "mesh_auto_repair", "true"));
             Mesh_Weld_Tolerance = double.Parse(Get(root, "mesh_weld_tolerance", "0.0001"), CultureInfo.InvariantCulture);
             Mesh_Fill_Holes = bool.Parse(Get(root, "mesh_fill_holes", "true"));

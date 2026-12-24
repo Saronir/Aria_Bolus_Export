@@ -33,6 +33,13 @@ namespace ABE
             Positions = new Point3DCollection(positions);
             TriangleIndices = new Int32Collection(indices);
         }
+        // Bulk construction for freshly extracted surfaces. Both WPF collections
+        // own their contents, as in the public copying constructor.
+        internal Mesh(Point3D[] positions, int[] indices)
+        {
+            Positions = new Point3DCollection(positions);
+            TriangleIndices = new Int32Collection(indices);
+        }
         public Point3DCollection Positions { get; private set; }
         public Int32Collection TriangleIndices { get; private set; }
 

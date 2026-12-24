@@ -1,0 +1,3 @@
+build,fixture,run,seconds,mc_s,conversion_s,preparation_s,extractor,fallbacks,raw_faces,removed,welded,holes,output_vertices,output_faces,signed_volume_mm3
+candidate,fallback,1,0.3834909,0.0537682,0.0032715,0.3264188,indexed serial repair,0,286300,298,149,0,143003,286002,67186.07553470273
+baseline,fallback,1,0.8604024,0.4525453,0.0301959,0.3776274,g3 fallback,1,286300,298,149,0,143003,286002,67186.07553470273

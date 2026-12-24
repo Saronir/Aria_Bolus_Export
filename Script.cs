@@ -26,7 +26,7 @@ namespace VMS.TPS
                 throw new InvalidOperationException("No structure set selected.");
             }
 
-            IParam_config paramConfig = new Param_config(); //Load the parameter configuration from the param_config.xml file
+            var paramConfig = new Param_config(); //Load the parameter configuration from the param_config.xml file
 
             string patientId = context.Patient.Id; //Get the patient ID
             string bolusId = patientId.Substring(Math.Max(0, patientId.Length - 3));
@@ -47,6 +47,8 @@ namespace VMS.TPS
                     //the mesh properties are copied from the original ESAPI mesh as to not operate on the original mesh, but rather on a copy of it
                     IMesh mesh = new Mesh(structure);
 
+                    string sdfReport = null;
+                    double target = 0, volume = 0;
                     switch (paramConfig.Smoothing_Method.ToUpperInvariant())
                     {
                         case "NONE": break;
@@ -67,10 +69,9 @@ namespace VMS.TPS
                             System.Windows.MessageBox.Show(structure.Id + "\n" + correspondenceReport, "Experimental correspondence smoothing");
                             break;
                         case "SDF":
-                            string report;
-                            try { mesh = SDF_Reconstruction.Reconstruct(mesh, paramConfig, out report); }
+                            try { mesh = SDF_Reconstruction.ReconstructForExport(mesh, paramConfig,
+                                out sdfReport, out target, out volume); }
                             catch (Exception ex) { throw new InvalidOperationException("Structure " + structure.Id + ": " + ex.Message, ex); }
-                            System.Windows.MessageBox.Show(structure.Id + "\n" + report, "Experimental SDF reconstruction");
                             break;
                         default: throw new InvalidDataException("Unknown smoothing_method.");
                     }
@@ -81,11 +82,16 @@ namespace VMS.TPS
                     string folderPath = Path.Combine(basePath, dateFolder);
                     Directory.CreateDirectory(folderPath);
 
-                    //Create a new STL exporter with the export path and the mesh
-                    ISTL_Exporter stlExporter = new STL_Exporter(folderPath + @"\" + structure.Id + "_" + bolusId + ".stl", mesh);
-                    //Export the mesh to an STL file
-                    stlExporter.ExportMeshToSTL();
-
+                    string path = Path.Combine(folderPath, structure.Id + "_" + bolusId + ".stl");
+                    if (sdfReport == null)
+                        new STL_Exporter(path, mesh).ExportMeshToSTL();
+                    else
+                    {
+                        var exporter = new SdfStlExport(mesh, paramConfig, target, volume);
+                        var written = exporter.Write(path, paramConfig.Sdf_Stl_Format, paramConfig.Sdf_Stl_Max_Error);
+                        System.Windows.MessageBox.Show(structure.Id + "\n" + written + "\nSDF before export\n" + sdfReport,
+                            "Experimental SDF reconstruction");
+                    }
                 }
             }
         }

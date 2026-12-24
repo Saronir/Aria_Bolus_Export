@@ -1,0 +1,164 @@
+[test-core]
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 uses g3 fallback at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.
+
+[test-default]
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 uses g3 fallback at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.
+
+[test-fine]
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 matched g3 exactly at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.
+
+[test-simd-fine]
+SIMD 4 double lanes, hardware True, 61440 distances and 750 masked rows with tails passed.
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 matched g3 exactly at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.
+
+[test-simd-off]
+SIMD 2 double lanes, hardware False, 61440 distances and 390 masked rows with tails passed.
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 uses g3 fallback at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.
+
+[test-simd]
+SIMD 4 double lanes, hardware True, 61440 distances and 750 masked rows with tails passed.
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 uses g3 fallback at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.
+
+[test-sse]
+SIMD 2 double lanes, hardware True, 61440 distances and 390 masked rows with tails passed.
+Triangle distances passed (49344 bitwise double comparisons).
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (44 cases, 1338608 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, row bounds, shared edges, threshold and ellipsoid tests.
+Sparse repair matched full weld in 30 translated and scaled fields.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+Final mesh winding, touching shells, correction rejection and HYBRID restart passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 uses g3 fallback at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.

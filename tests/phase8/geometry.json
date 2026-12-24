@@ -1,0 +1,592 @@
+{
+  "reference": {
+    "file": "reference.xyz64",
+    "bytes": 20592144,
+    "vertices": 143003,
+    "triangles": 286002,
+    "zero_area": 0,
+    "signed_volume_mm3": 64726.95256562376,
+    "area_mm2": 26959.929036602014,
+    "edges": 429003,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "inconsistent_edges": 0,
+    "euler_characteristic": 2,
+    "intersections": {
+      "tested_pairs_without_shared_vertices": 383628,
+      "intersecting_pairs": 0,
+      "first_intersecting_pair": null,
+      "folded_edges": 0,
+      "first_folded_pair": null,
+      "min_adjacent_normal_dot": -0.9551744773126124
+    },
+    "closed_oriented_manifold": true,
+    "face_components": 1,
+    "split_fan_vertices": 0
+  },
+  "candidates": [
+    {
+      "mesh": {
+        "file": "full.stl",
+        "bytes": 14300184,
+        "vertices": 143003,
+        "triangles": 286002,
+        "zero_area": 0,
+        "signed_volume_mm3": 64726.95266072458,
+        "area_mm2": 26959.92908572971,
+        "invalid_or_nonpositive_file_normals": 0,
+        "edges": 429003,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "inconsistent_edges": 0,
+        "euler_characteristic": 2,
+        "intersections": {
+          "tested_pairs_without_shared_vertices": 385284,
+          "intersecting_pairs": 0,
+          "first_intersecting_pair": null,
+          "folded_edges": 0,
+          "first_folded_pair": null,
+          "min_adjacent_normal_dot": -0.9551741861194079
+        },
+        "closed_oriented_manifold": true,
+        "face_components": 1,
+        "split_fan_vertices": 0
+      },
+      "volume_delta_mm3": 9.510081872576848e-05,
+      "same_ordered_connectivity": true,
+      "max_vertex_shift_mm": 7.618274878495868e-06,
+      "min_face_normal_dot": 0.9983577882721413,
+      "nonpositive_face_normal_dot": 0,
+      "reference_to_export": {
+        "vertices": {
+          "n": 143003,
+          "median_mm": 1.1446101897359046e-06,
+          "p95_mm": 3.2937559884819505e-06,
+          "p99_mm": 3.6794296680131404e-06,
+          "max_mm": 7.338927367294241e-06
+        },
+        "centroids": {
+          "n": 286002,
+          "median_mm": 6.663744814804032e-07,
+          "p95_mm": 2.021671536285282e-06,
+          "p99_mm": 2.6814744672573374e-06,
+          "max_mm": 6.856240494337165e-06
+        },
+        "crease_midpoints_20deg": {
+          "n": 2417,
+          "median_mm": 5.214623381330025e-07,
+          "p95_mm": 2.426990841337255e-06,
+          "p99_mm": 3.4116517907582323e-06,
+          "max_mm": 6.12759626325782e-06
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 8.816461413204999e-07,
+          "p95_mm": 2.55088372354968e-06,
+          "p99_mm": 3.1181952577749235e-06,
+          "max_mm": 6.028626118621921e-06
+        },
+        "sampled_max_mm": 7.338927367294241e-06
+      },
+      "export_to_reference": {
+        "vertices": {
+          "n": 143003,
+          "median_mm": 1.1452698045219557e-06,
+          "p95_mm": 3.2956581890978017e-06,
+          "p99_mm": 3.67880281420136e-06,
+          "max_mm": 7.375162204445214e-06
+        },
+        "centroids": {
+          "n": 286002,
+          "median_mm": 6.664103355728076e-07,
+          "p95_mm": 2.0218798595736e-06,
+          "p99_mm": 2.681530217296336e-06,
+          "max_mm": 6.856239236659842e-06
+        },
+        "crease_midpoints_20deg": {
+          "n": 2418,
+          "median_mm": 5.329612342737765e-07,
+          "p95_mm": 2.4438958785429287e-06,
+          "p99_mm": 3.485389580127433e-06,
+          "max_mm": 6.509536300892829e-06
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 8.817054603318233e-07,
+          "p95_mm": 2.550879295147278e-06,
+          "p99_mm": 3.1181966703330627e-06,
+          "max_mm": 6.028640869200018e-06
+        },
+        "sampled_max_mm": 7.375162204445214e-06
+      },
+      "normal_chord_mm": {
+        "rays": 16384,
+        "changed_crossing_count": 0,
+        "ambiguous": 0,
+        "matched_multiple_intervals": 209,
+        "absolute_difference": {
+          "n": 16384,
+          "median_mm": 1.354838937039915e-06,
+          "p95_mm": 4.137027551820435e-06,
+          "p99_mm": 6.588634880255741e-06,
+          "max_mm": 3.3204898301164576e-05
+        },
+        "absolute_difference_exit_within_60deg": {
+          "n": 15579,
+          "median_mm": 1.3114531514091254e-06,
+          "p95_mm": 3.8087673199349567e-06,
+          "p99_mm": 4.8504597050680305e-06,
+          "max_mm": 7.303970916971991e-06
+        }
+      }
+    },
+    {
+      "mesh": {
+        "file": "compact010.stl",
+        "bytes": 9817684,
+        "vertices": 98178,
+        "triangles": 196352,
+        "zero_area": 0,
+        "signed_volume_mm3": 64726.060092190484,
+        "area_mm2": 26959.95433305559,
+        "invalid_or_nonpositive_file_normals": 0,
+        "edges": 294528,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "inconsistent_edges": 0,
+        "euler_characteristic": 2,
+        "intersections": {
+          "tested_pairs_without_shared_vertices": 257779,
+          "intersecting_pairs": 0,
+          "first_intersecting_pair": null,
+          "folded_edges": 0,
+          "first_folded_pair": null,
+          "min_adjacent_normal_dot": -0.9551741861194079
+        },
+        "closed_oriented_manifold": true,
+        "face_components": 1,
+        "split_fan_vertices": 0
+      },
+      "volume_delta_mm3": -0.8924734332758817,
+      "same_ordered_connectivity": false,
+      "reference_to_export": {
+        "vertices": {
+          "n": 143003,
+          "median_mm": 1.9467690639391574e-06,
+          "p95_mm": 0.0017021350775987757,
+          "p99_mm": 0.003252596467223064,
+          "max_mm": 0.004974607548459882
+        },
+        "centroids": {
+          "n": 286002,
+          "median_mm": 3.1902836451671856e-05,
+          "p95_mm": 0.0012475559841578535,
+          "p99_mm": 0.0021068925743857555,
+          "max_mm": 0.004432420269822565
+        },
+        "crease_midpoints_20deg": {
+          "n": 2417,
+          "median_mm": 5.23293250558331e-07,
+          "p95_mm": 2.4654259901600348e-06,
+          "p99_mm": 3.5088778421837213e-06,
+          "max_mm": 0.0005961012023889892
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 2.6872396080012758e-05,
+          "p95_mm": 0.0013315165125117872,
+          "p99_mm": 0.0023891509511742124,
+          "max_mm": 0.004747116890788732
+        },
+        "sampled_max_mm": 0.004974607548459882
+      },
+      "export_to_reference": {
+        "vertices": {
+          "n": 98178,
+          "median_mm": 1.1097209047368642e-06,
+          "p95_mm": 3.2765634018829787e-06,
+          "p99_mm": 3.684886296524058e-06,
+          "max_mm": 7.375162204445214e-06
+        },
+        "centroids": {
+          "n": 196352,
+          "median_mm": 1.5257603007192477e-06,
+          "p95_mm": 0.0015806735299866283,
+          "p99_mm": 0.0024754756915751465,
+          "max_mm": 0.004341949568712774
+        },
+        "crease_midpoints_20deg": {
+          "n": 2455,
+          "median_mm": 5.382027776086482e-07,
+          "p95_mm": 2.4664647865052814e-06,
+          "p99_mm": 3.666639563882459e-06,
+          "max_mm": 0.0037664684465263582
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 2.5852102411542906e-05,
+          "p95_mm": 0.0013354147220018529,
+          "p99_mm": 0.002453746236758403,
+          "max_mm": 0.0048670712543831054
+        },
+        "sampled_max_mm": 0.0048670712543831054
+      },
+      "normal_chord_mm": {
+        "rays": 16384,
+        "changed_crossing_count": 0,
+        "ambiguous": 0,
+        "matched_multiple_intervals": 209,
+        "absolute_difference": {
+          "n": 16384,
+          "median_mm": 0.0002120565591008372,
+          "p95_mm": 0.0020337226761538477,
+          "p99_mm": 0.0034130628856804185,
+          "max_mm": 0.033852489095384186
+        },
+        "absolute_difference_exit_within_60deg": {
+          "n": 15578,
+          "median_mm": 0.00020937439325408036,
+          "p95_mm": 0.00193857131305859,
+          "p99_mm": 0.0030646406459199304,
+          "max_mm": 0.0068971003746503
+        }
+      }
+    },
+    {
+      "mesh": {
+        "file": "compact025.stl",
+        "bytes": 8566584,
+        "vertices": 85667,
+        "triangles": 171330,
+        "zero_area": 0,
+        "signed_volume_mm3": 64724.35345388999,
+        "area_mm2": 26959.96553328198,
+        "invalid_or_nonpositive_file_normals": 0,
+        "edges": 256995,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "inconsistent_edges": 0,
+        "euler_characteristic": 2,
+        "intersections": {
+          "tested_pairs_without_shared_vertices": 219368,
+          "intersecting_pairs": 0,
+          "first_intersecting_pair": null,
+          "folded_edges": 0,
+          "first_folded_pair": null,
+          "min_adjacent_normal_dot": -0.9551741861194079
+        },
+        "closed_oriented_manifold": true,
+        "face_components": 1,
+        "split_fan_vertices": 0
+      },
+      "volume_delta_mm3": -2.59911173376895,
+      "same_ordered_connectivity": false,
+      "reference_to_export": {
+        "vertices": {
+          "n": 143003,
+          "median_mm": 2.4377404637036014e-06,
+          "p95_mm": 0.003490091550610465,
+          "p99_mm": 0.007312363487218406,
+          "max_mm": 0.01227332736796854
+        },
+        "centroids": {
+          "n": 286002,
+          "median_mm": 0.00014971663638417129,
+          "p95_mm": 0.002677681573457535,
+          "p99_mm": 0.004618323266433218,
+          "max_mm": 0.010287391163293403
+        },
+        "crease_midpoints_20deg": {
+          "n": 2417,
+          "median_mm": 5.279312826399125e-07,
+          "p95_mm": 2.5048943585026476e-06,
+          "p99_mm": 4.797651180475857e-06,
+          "max_mm": 0.005699860704806462
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 0.00011921710684265112,
+          "p95_mm": 0.0027462821215244915,
+          "p99_mm": 0.00542025604696628,
+          "max_mm": 0.011510663075165349
+        },
+        "sampled_max_mm": 0.01227332736796854
+      },
+      "export_to_reference": {
+        "vertices": {
+          "n": 85667,
+          "median_mm": 1.1034813306852612e-06,
+          "p95_mm": 3.2725712955211044e-06,
+          "p99_mm": 3.6818549367511283e-06,
+          "max_mm": 7.375162204445214e-06
+        },
+        "centroids": {
+          "n": 171330,
+          "median_mm": 7.439925090938775e-05,
+          "p95_mm": 0.0035238999620957378,
+          "p99_mm": 0.00584257611513668,
+          "max_mm": 0.010904928531403645
+        },
+        "crease_midpoints_20deg": {
+          "n": 2678,
+          "median_mm": 5.625565601252265e-07,
+          "p95_mm": 2.938806626506458e-06,
+          "p99_mm": 0.004222542284643088,
+          "max_mm": 0.010877612763002692
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 0.00012418214589445713,
+          "p95_mm": 0.002865505327685087,
+          "p99_mm": 0.005318134540687953,
+          "max_mm": 0.011495695623293816
+        },
+        "sampled_max_mm": 0.011495695623293816
+      },
+      "normal_chord_mm": {
+        "rays": 16384,
+        "changed_crossing_count": 0,
+        "ambiguous": 0,
+        "matched_multiple_intervals": 209,
+        "absolute_difference": {
+          "n": 16384,
+          "median_mm": 0.0004834989450817062,
+          "p95_mm": 0.00440391051322133,
+          "p99_mm": 0.007842115592319746,
+          "max_mm": 0.026419830565131974
+        },
+        "absolute_difference_exit_within_60deg": {
+          "n": 15579,
+          "median_mm": 0.00047428539695459904,
+          "p95_mm": 0.004201542272966826,
+          "p99_mm": 0.0071695146979312615,
+          "max_mm": 0.01610251333255075
+        }
+      }
+    },
+    {
+      "mesh": {
+        "file": "compact050.stl",
+        "bytes": 7880584,
+        "vertices": 78807,
+        "triangles": 157610,
+        "zero_area": 0,
+        "signed_volume_mm3": 64720.3603525509,
+        "area_mm2": 26960.00964370145,
+        "invalid_or_nonpositive_file_normals": 0,
+        "edges": 236415,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "inconsistent_edges": 0,
+        "euler_characteristic": 2,
+        "intersections": {
+          "tested_pairs_without_shared_vertices": 196941,
+          "intersecting_pairs": 0,
+          "first_intersecting_pair": null,
+          "folded_edges": 0,
+          "first_folded_pair": null,
+          "min_adjacent_normal_dot": -0.9551741861194079
+        },
+        "closed_oriented_manifold": true,
+        "face_components": 1,
+        "split_fan_vertices": 0
+      },
+      "volume_delta_mm3": -6.592213072857703,
+      "same_ordered_connectivity": false,
+      "reference_to_export": {
+        "vertices": {
+          "n": 143003,
+          "median_mm": 2.8289494778916046e-06,
+          "p95_mm": 0.005848098896003279,
+          "p99_mm": 0.014177907198376347,
+          "max_mm": 0.03242732444427841
+        },
+        "centroids": {
+          "n": 286002,
+          "median_mm": 0.0002732000212345465,
+          "p95_mm": 0.004930637387875905,
+          "p99_mm": 0.009022712787972446,
+          "max_mm": 0.021906095959719377
+        },
+        "crease_midpoints_20deg": {
+          "n": 2417,
+          "median_mm": 5.512398495155136e-07,
+          "p95_mm": 2.832020121475996e-06,
+          "p99_mm": 0.0037012723270351887,
+          "max_mm": 0.017121540358077832
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 0.00022862287514308527,
+          "p95_mm": 0.0050271047538176595,
+          "p99_mm": 0.010477394170064448,
+          "max_mm": 0.020166985009587173
+        },
+        "sampled_max_mm": 0.03242732444427841
+      },
+      "export_to_reference": {
+        "vertices": {
+          "n": 78807,
+          "median_mm": 1.104366037950002e-06,
+          "p95_mm": 3.27000039542275e-06,
+          "p99_mm": 3.6823295494531218e-06,
+          "max_mm": 7.375162204445214e-06
+        },
+        "centroids": {
+          "n": 157610,
+          "median_mm": 0.0002628079256145933,
+          "p95_mm": 0.006757970788816445,
+          "p99_mm": 0.012020996280116804,
+          "max_mm": 0.022964864536856706
+        },
+        "crease_midpoints_20deg": {
+          "n": 3124,
+          "median_mm": 5.905059680832059e-07,
+          "p95_mm": 7.704833558918929e-05,
+          "p99_mm": 0.010861381350314716,
+          "max_mm": 0.02375552410408147
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 0.0002351148679761723,
+          "p95_mm": 0.005144763991525375,
+          "p99_mm": 0.010970736823694588,
+          "max_mm": 0.022845436752035316
+        },
+        "sampled_max_mm": 0.02375552410408147
+      },
+      "normal_chord_mm": {
+        "rays": 16384,
+        "changed_crossing_count": 0,
+        "ambiguous": 0,
+        "matched_multiple_intervals": 209,
+        "absolute_difference": {
+          "n": 16384,
+          "median_mm": 0.000756892041330115,
+          "p95_mm": 0.007963272459634881,
+          "p99_mm": 0.014953789520124324,
+          "max_mm": 0.15300621749451082
+        },
+        "absolute_difference_exit_within_60deg": {
+          "n": 15572,
+          "median_mm": 0.0007363153057413641,
+          "p95_mm": 0.007587011813408524,
+          "p99_mm": 0.013894187403364509,
+          "max_mm": 0.027245298269711782
+        }
+      }
+    },
+    {
+      "mesh": {
+        "file": "compact100.stl",
+        "bytes": 7325284,
+        "vertices": 73254,
+        "triangles": 146504,
+        "zero_area": 0,
+        "signed_volume_mm3": 64711.9731056417,
+        "area_mm2": 26960.272453914018,
+        "invalid_or_nonpositive_file_normals": 0,
+        "edges": 219756,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "inconsistent_edges": 0,
+        "euler_characteristic": 2,
+        "intersections": {
+          "tested_pairs_without_shared_vertices": 179373,
+          "intersecting_pairs": 0,
+          "first_intersecting_pair": null,
+          "folded_edges": 0,
+          "first_folded_pair": null,
+          "min_adjacent_normal_dot": -0.9551741861194079
+        },
+        "closed_oriented_manifold": true,
+        "face_components": 1,
+        "split_fan_vertices": 0
+      },
+      "volume_delta_mm3": -14.97945998205978,
+      "same_ordered_connectivity": false,
+      "reference_to_export": {
+        "vertices": {
+          "n": 143003,
+          "median_mm": 3.2422117700554927e-06,
+          "p95_mm": 0.0100001080428972,
+          "p99_mm": 0.026990870331778327,
+          "max_mm": 0.054199100605129995
+        },
+        "centroids": {
+          "n": 286002,
+          "median_mm": 0.0004133218283764686,
+          "p95_mm": 0.009125821288299793,
+          "p99_mm": 0.017370189712290457,
+          "max_mm": 0.03861061737830981
+        },
+        "crease_midpoints_20deg": {
+          "n": 2417,
+          "median_mm": 5.917314647140744e-07,
+          "p95_mm": 0.0011985749280630227,
+          "p99_mm": 0.016837523789799812,
+          "max_mm": 0.04314821559281622
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 0.00036229099362092016,
+          "p95_mm": 0.009501308049579106,
+          "p99_mm": 0.020374378860469968,
+          "max_mm": 0.045395575763586556
+        },
+        "sampled_max_mm": 0.054199100605129995
+      },
+      "export_to_reference": {
+        "vertices": {
+          "n": 73254,
+          "median_mm": 1.1040829924879527e-06,
+          "p95_mm": 3.2769022350569893e-06,
+          "p99_mm": 3.6855969192830397e-06,
+          "max_mm": 7.375162204445214e-06
+        },
+        "centroids": {
+          "n": 146504,
+          "median_mm": 0.0005236212535030052,
+          "p95_mm": 0.0134928112070545,
+          "p99_mm": 0.02380380882164009,
+          "max_mm": 0.04650930096866311
+        },
+        "crease_midpoints_20deg": {
+          "n": 4076,
+          "median_mm": 6.772530498502962e-07,
+          "p95_mm": 0.011341826360864818,
+          "p99_mm": 0.03865747971842605,
+          "max_mm": 0.04872886457076183
+        },
+        "area_random": {
+          "n": 16384,
+          "median_mm": 0.00036155703777091143,
+          "p95_mm": 0.009380247877218247,
+          "p99_mm": 0.020170684216033432,
+          "max_mm": 0.040625104184828294
+        },
+        "sampled_max_mm": 0.04872886457076183
+      },
+      "normal_chord_mm": {
+        "rays": 16384,
+        "changed_crossing_count": 0,
+        "ambiguous": 0,
+        "matched_multiple_intervals": 209,
+        "absolute_difference": {
+          "n": 16384,
+          "median_mm": 0.0010227959183892743,
+          "p95_mm": 0.014167775739461947,
+          "p99_mm": 0.026257637493906097,
+          "max_mm": 0.07540162827403663
+        },
+        "absolute_difference_exit_within_60deg": {
+          "n": 15569,
+          "median_mm": 0.0009741502093270071,
+          "p95_mm": 0.013445487754118239,
+          "p99_mm": 0.02473209401745155,
+          "max_mm": 0.051112032785663786
+        }
+      }
+    }
+  ]
+}

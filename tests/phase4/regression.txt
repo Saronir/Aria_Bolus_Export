@@ -1,0 +1,18 @@
+Gaussian, extraction and sparse vertex tests passed.
+SDF grids passed (11 cases, 810574 bitwise sample comparisons).
+Grid validation, boundary failures and crop bounds passed.
+Mesh preparation, incidence, caps and weld ties passed.
+Marching Cubes passed all 256 masks, shared edges, threshold and ellipsoid tests.
+Fallback guards, repair settings, raw and repaired g3 arrays and HYBRID boxes passed.
+reference exactly matches g3 at predicted level 0.0681390467
+reference matched g3 exactly at zero.
+dense4 exactly matches g3 at predicted level 0.0189164249
+dense4 uses g3 fallback at zero.
+large8 exactly matches g3 at predicted level 0.00961126862
+large8 matched g3 exactly at zero.
+r=1: sphere, derivative, positive/negative/zero roots and bounds passed
+r=2: sphere, derivative, positive/negative/zero roots and bounds passed
+r=3: sphere, derivative, positive/negative/zero roots and bounds passed
+All field predictor tests passed.
+Correspondence numerical tests passed.
+Hybrid anchored Taubin tests passed.

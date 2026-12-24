@@ -1,5 +1,6 @@
 using System;
-using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace ABE
 {
@@ -10,12 +11,12 @@ namespace ABE
     /// </summary>
     internal sealed class FieldVolumeEstimator
     {
-        private readonly List<float> band;
+        private readonly float[] band;
         private readonly long fullSamples;
         private readonly double sampleVolume, epsilon, offset;
-        public int BandCount { get { return band.Count; } }
+        public int BandCount { get { return band.Length; } }
 
-        private FieldVolumeEstimator(List<float> band, long fullSamples,
+        private FieldVolumeEstimator(float[] band, long fullSamples,
             double sampleVolume, double epsilon, double offset)
         {
             this.band = band;
@@ -71,52 +72,120 @@ namespace ABE
                 if (!(data[i] >= upper) || !(data[i + (nz - 1) * stride] >= upper))
                 { reason = "regularization band reaches grid boundary"; return false; }
 
-            var band = new List<float>(Math.Min(4096, maxBandSamples));
-            long full = 0;
-            int samplesPerCell = r * r * r;
+            // During validation, identify the interval of cells on either side
+            // of any node below upper. Outside the union of a cell row's four
+            // such intervals, all eight corners are saturated exterior.
+            var spans = new RowSpan[ny * nz];
+            var valid = Parallel.For(0, nz, (z, state) =>
+            {
+                for (int y = 0; y < ny; y++)
+                {
+                    int row = z * ny + y, start = row * nx;
+                    int first = nx, last = -1;
+                    for (int x = 0; x < nx; x++)
+                    {
+                        float value = data[start + x];
+                        if (!(value >= -float.MaxValue && value <= float.MaxValue))
+                        { state.Stop(); return; }
+                        if (value >= upper) continue;
+                        if (first == nx) first = x - 1;
+                        last = x;
+                    }
+                    // The boundary check guarantees 1 <= x <= nx-2 for
+                    // all nodes below upper, so both incident cells exist.
+                    spans[row] = new RowSpan { First = first, Last = last };
+                }
+            });
+            if (!valid.IsCompleted)
+            { reason = "non-finite filtered grid sample"; return false; }
+
+            // Count before allocating the band. A prefix sum gives each worker
+            // an exclusive output range in original z,y,x,iz,iy,ix order. The
+            // floating-point reductions in Evaluate remain strictly serial.
             var fractions = new double[r];
             for (int j = 0; j < r; j++) fractions[j] = (j + 0.5) / r;
-            for (int z = 0; z < nz - 1; z++)
-            for (int y = 0; y < ny - 1; y++)
-            for (int x = 0; x < nx - 1; x++)
+            var counts = new int[nz - 1];
+            var fullCounts = new long[nz - 1];
+            long total = 0;
+            var counted = Parallel.For(0, nz - 1, (z, state) =>
             {
-                int i = x + nx * y + stride * z;
-                double a = data[i], b = data[i + 1];
-                double c = data[i + nx], d = data[i + nx + 1];
-                double e = data[i + stride], f = data[i + stride + 1];
-                double g = data[i + stride + nx], k = data[i + stride + nx + 1];
-                double min = Math.Min(Math.Min(Math.Min(a,b), Math.Min(c,d)),
-                                      Math.Min(Math.Min(e,f), Math.Min(g,k)));
-                double max = Math.Max(Math.Max(Math.Max(a,b), Math.Max(c,d)),
-                                      Math.Max(Math.Max(e,f), Math.Max(g,k)));
-                if (!Finite(min) || !Finite(max))
-                { reason = "non-finite filtered grid sample"; return false; }
-                if (max <= lower) { full += samplesPerCell; continue; }
-                if (min >= upper) continue;
-                // Only a cell intersecting the possible transition band needs quadrature.
-                for (int iz = 0; iz < r; iz++)
-                for (int iy = 0; iy < r; iy++)
-                {
-                    double v = fractions[iy], w = fractions[iz];
-                    double left = Lerp(Lerp(a,c,v), Lerp(e,g,v), w);
-                    double right = Lerp(Lerp(b,d,v), Lerp(f,k,v), w);
-                    for (int ix = 0; ix < r; ix++)
-                    {
-                        double value = Lerp(left, right, fractions[ix]);
-                        if (value <= lower) { full++; continue; }
-                        if (value >= upper) continue;
-                        if (band.Count == maxBandSamples)
-                        { reason = "predictor band exceeds sample cap"; return false; }
-                        // Prevent List<T>'s geometric capacity growth from exceeding the cap.
-                        if (band.Count == band.Capacity)
-                            band.Capacity = (int)Math.Min((long)maxBandSamples, 2L * band.Capacity);
-                        band.Add((float)value);
-                    }
-                }
+                int count = ScanSlice(data, nx, ny, z, spans, lower, upper, fractions,
+                    null, 0, maxBandSamples, out fullCounts[z]);
+                if (count < 0 || Interlocked.Add(ref total, count) > maxBandSamples)
+                { state.Stop(); return; }
+                counts[z] = count;
+            });
+            if (!counted.IsCompleted)
+            { reason = "predictor band exceeds sample cap"; return false; }
+            long full = 0;
+            for (int z = 0; z < counts.Length; z++)
+            {
+                full += fullCounts[z];
+                if (z > 0) counts[z] += counts[z - 1];
             }
+            var band = new float[(int)total];
+            var filled = Parallel.For(0, nz - 1, (z, state) =>
+            {
+                int first = z == 0 ? 0 : counts[z - 1];
+                if (first == counts[z]) return;
+                long ignored;
+                int end = ScanSlice(data, nx, ny, z, spans, lower, upper, fractions,
+                    band, first, counts[z], out ignored);
+                if (end != counts[z]) state.Stop();
+            });
+            if (!filled.IsCompleted)
+            { reason = "predictor sample count changed during construction"; return false; }
             estimator = new FieldVolumeEstimator(band, full, sampleVolume, eps, offset);
             reason = "predictor ready";
             return true;
+        }
+
+        private struct RowSpan { public int First, Last; }
+
+        private static int ScanSlice(float[] data, int nx, int ny, int z, RowSpan[] spans,
+            double lower, double upper, double[] fractions, float[] band, int cursor,
+            int limit, out long full)
+        {
+            int stride = nx * ny, r = fractions.Length, samplesPerCell = r * r * r;
+            full = 0;
+            for (int y = 0; y < ny - 1; y++)
+            {
+                int row = z * ny + y;
+                RowSpan p = spans[row], q = spans[row + 1];
+                RowSpan s = spans[row + ny], t = spans[row + ny + 1];
+                int first = Math.Min(Math.Min(p.First, q.First), Math.Min(s.First, t.First));
+                int last = Math.Max(Math.Max(p.Last, q.Last), Math.Max(s.Last, t.Last));
+                for (int i = nx * row + first, end = nx * row + last; i <= end; i++)
+                {
+                    double a = data[i], b = data[i + 1];
+                    double c = data[i + nx], d = data[i + nx + 1];
+                    double e = data[i + stride], f = data[i + stride + 1];
+                    double g = data[i + stride + nx], k = data[i + stride + nx + 1];
+                    if (a >= upper && b >= upper && c >= upper && d >= upper &&
+                        e >= upper && f >= upper && g >= upper && k >= upper) continue;
+                    if (a <= lower && b <= lower && c <= lower && d <= lower &&
+                        e <= lower && f <= lower && g <= lower && k <= lower)
+                    { full += samplesPerCell; continue; }
+                    // Only a cell intersecting the possible transition band needs quadrature.
+                    for (int iz = 0; iz < r; iz++)
+                    for (int iy = 0; iy < r; iy++)
+                    {
+                        double v = fractions[iy], w = fractions[iz];
+                        double left = Lerp(Lerp(a,c,v), Lerp(e,g,v), w);
+                        double right = Lerp(Lerp(b,d,v), Lerp(f,k,v), w);
+                        for (int ix = 0; ix < r; ix++)
+                        {
+                            double value = Lerp(left, right, fractions[ix]);
+                            if (value <= lower) { full++; continue; }
+                            if (value >= upper) continue;
+                            if (cursor >= limit) return -1;
+                            if (band != null) band[cursor] = (float)value;
+                            cursor++;
+                        }
+                    }
+                }
+            }
+            return cursor;
         }
 
         // H_e(s) = 0 for s <= -e; 1 for s >= e;
@@ -128,7 +197,7 @@ namespace ABE
             if (!Finite(c) || c < -offset || c > offset)
                 throw new ArgumentOutOfRangeException("c");
             double sum = fullSamples, slope = 0;
-            for (int i = 0; i < band.Count; i++)
+            for (int i = 0; i < band.Length; i++)
             {
                 double t = (c - band[i]) / epsilon;
                 if (t <= -1) continue;

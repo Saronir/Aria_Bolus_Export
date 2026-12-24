@@ -1,0 +1,79 @@
+[box]
+box  287,232 oriented triangles  6 pairs  maximum corner difference across runs 0 to 0 mm
+
+[extended]
+reference  9 byte-identical pairs
+reference  3,100 oriented triangles  9 pairs  maximum corner difference across runs 0 to 0 mm
+dense4  9 byte-identical pairs
+dense4  48,748 oriented triangles  9 pairs  maximum corner difference across runs 0 to 0 mm
+large8  9 byte-identical pairs
+large8  195,148 oriented triangles  9 pairs  maximum corner difference across runs 0 to 0 mm
+
+[fallback]
+fallback  286,002 oriented triangles  6 pairs  maximum corner difference across runs 0 to 0 mm
+
+[finer]
+reference  3 byte-identical pairs
+reference  3,100 oriented triangles  3 pairs  maximum corner difference across runs 0 to 0 mm
+dense4  3 byte-identical pairs
+dense4  48,748 oriented triangles  3 pairs  maximum corner difference across runs 0 to 0 mm
+large8  3 byte-identical pairs
+large8  195,148 oriented triangles  3 pairs  maximum corner difference across runs 0 to 0 mm
+
+[medium]
+medium  4 byte-identical pairs
+medium  286,004 oriented triangles  4 pairs  maximum corner difference across runs 0 to 0 mm
+
+[ref-box]
+box  1 byte-identical pairs
+box  287,232 oriented triangles  1 pairs  maximum corner difference across runs 0 to 0 mm
+
+[ref-fallback]
+fallback  1 byte-identical pairs
+fallback  286,002 oriented triangles  1 pairs  maximum corner difference across runs 0 to 0 mm
+
+[ref-near-node]
+near_node  1 byte-identical pairs
+near_node  285,972 oriented triangles  1 pairs  maximum corner difference across runs 0 to 0 mm
+
+[ref-tilted]
+tilted  1 byte-identical pairs
+tilted  304,502 oriented triangles  1 pairs  maximum corner difference across runs 0 to 0 mm
+
+[standard]
+reference  4 byte-identical pairs
+reference  2,096 oriented triangles  4 pairs  maximum corner difference across runs 0 to 0 mm
+dense4  4 byte-identical pairs
+dense4  32,320 oriented triangles  4 pairs  maximum corner difference across runs 0 to 0 mm
+large8  4 byte-identical pairs
+large8  127,184 oriented triangles  4 pairs  maximum corner difference across runs 0 to 0 mm
+
+[box]
+box  143,618 vertices  287,232 oriented faces  limit 0 mm
+baseline vs baseline  15 pairs  changed vertices 0–0  maximum shift 0 mm
+candidate vs candidate  15 pairs  changed vertices 0–0  maximum shift 0 mm
+baseline vs candidate  36 pairs  changed vertices 0–0  maximum shift 0 mm
+baseline vs serial  6 pairs  changed vertices 0–0  maximum shift 0 mm
+candidate vs serial  6 pairs  changed vertices 0–0  maximum shift 0 mm
+
+[fallback]
+fallback  143,003 vertices  286,002 oriented faces  limit 0 mm
+baseline vs baseline  15 pairs  changed vertices 0–0  maximum shift 0 mm
+candidate vs candidate  15 pairs  changed vertices 0–0  maximum shift 0 mm
+baseline vs candidate  36 pairs  changed vertices 0–0  maximum shift 0 mm
+baseline vs serial  6 pairs  changed vertices 0–0  maximum shift 0 mm
+candidate vs serial  6 pairs  changed vertices 0–0  maximum shift 0 mm
+
+[near]
+near_node  142,988 vertices  285,972 oriented faces  limit 0.001 mm
+baseline vs baseline  6 pairs  changed vertices 0–6  maximum shift 0.000827309277637 mm
+candidate vs candidate  6 pairs  changed vertices 1–7  maximum shift 0.000827309277637 mm
+baseline vs candidate  16 pairs  changed vertices 0–7  maximum shift 0.000827309277637 mm
+
+[optin]
+near_node  142,988 vertices  285,972 oriented faces  limit 0.001 mm
+baseline vs baseline  15 pairs  changed vertices 0–2  maximum shift 0.000456157044127 mm
+candidate vs candidate  15 pairs  changed vertices 0–0  maximum shift 0 mm
+baseline vs candidate  36 pairs  changed vertices 2–2  maximum shift 0.000456157044127 mm
+baseline vs serial  6 pairs  changed vertices 2–2  maximum shift 0.000456157044127 mm
+candidate vs serial  6 pairs  changed vertices 0–0  maximum shift 0 mm

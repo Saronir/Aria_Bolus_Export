@@ -32,7 +32,14 @@ namespace ABE
             {
                 throw new ArgumentException("Export path cannot be null or whitespace.", nameof(Export_Path));
             }
-            using (var writer = new System.IO.StreamWriter(Export_Path))
+            using (var stream = new System.IO.FileStream(Export_Path, System.IO.FileMode.Create,
+                System.IO.FileAccess.Write, System.IO.FileShare.Read))
+                WriteAscii(stream);
+        }
+
+        internal void WriteAscii(System.IO.Stream stream)
+        {
+            using (var writer = new System.IO.StreamWriter(stream, new UTF8Encoding(false), 1024, true))
             {
                 writer.WriteLine("solid mesh");
                 for (int i = 0; i < Mesh.TriangleIndices.Count; i += 3)

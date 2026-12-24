@@ -13,7 +13,7 @@
     <!-- Taubin and all correspondence modes: maximum cumulative displacement from fixed reference vertex in mm (>= 0). New modes also enforce this during volume correction. -->
     <max_displacement>0.30</max_displacement>
     <!-- Choose NONE, LAPLACIAN, TAUBIN, SDF, SDF_DEFORMATION, VOLUME_CONSTRAINED_TAUBIN, SDF_VCF_HYBRID (case-insensitive). New correspondence modes keep connectivity fixed after geometry-preserving preparation. -->
-    <smoothing_method>SDF_VCF_HYBRID</smoothing_method>
+    <smoothing_method>SDF</smoothing_method>
     <!-- Hybrid only: fraction of the bounded SDF displacement used to seed Taubin (0 = VCF, 1 = full SDF seed). -->
     <hybrid_sdf_weight>0.25</hybrid_sdf_weight>
     <!-- SDF_DEFORMATION and SDF_VCF_HYBRID: bounded projection steps per reference vertex. -->
@@ -64,6 +64,11 @@
     <!-- Experimental mesh repair for SDF reconstruction ONLY; ignored by all correspondence modes. -->
     <!-- Allow bounded repair attempts after direct validation and degenerate-face cleaning fail. Degenerate removal may occur even when false. -->
     <mesh_auto_repair>true</mesh_auto_repair>
+    <!-- False keeps the original g3 fallback for order-sensitive welding.
+         True opts into serial g3 traversal order for indexed Marching Cubes
+         repair. This can change weld representatives and face counts relative
+         to a parallel run. Test locally before enabling. -->
+    <sdf_mc_serial_repair>true</sdf_mc_serial_repair>
     <!-- Weld vertices within this distance in mm (0 to 0.01); zero permits exact-coordinate welding only. Welding is attempted only if needed. -->
     <mesh_weld_tolerance>0.001</mesh_weld_tolerance>
     <!-- Permit small planar strictly convex boundary loops to be capped during automatic repair; invalid results are rejected. -->
@@ -72,4 +77,9 @@
     <mesh_max_hole_edges>10</mesh_max_hole_edges>
     <!-- Maximum pairwise vertex distance across an eligible hole in mm (> 0). Other topology and planarity checks still apply. -->
     <mesh_max_hole_diameter>0.5</mesh_max_hole_diameter>
+    <!-- SDF only. BINARY keeps all faces by default. ASCII uses the original writer. -->
+    <sdf_stl_format>BINARY</sdf_stl_format>
+    <!-- 0 disables simplification. A positive value (e.g. 0.025 mm) enables
+         experimental export-only reduction including binary rounding in the budget. -->
+    <sdf_stl_max_error_mm>0</sdf_stl_max_error_mm>
 </params>
